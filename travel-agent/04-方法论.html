@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>04 · 方法论 | 差旅 Agent 架构拆解</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav class="series-nav"><div class="inner">
+  <span class="brand">差旅 Agent</span>
+  <a href="00-总览.html">00 背景</a>
+  <a href="01-架构.html">01 架构</a>
+  <a href="02-流程.html">02 流程</a>
+  <a href="03-时序.html">03 时序</a>
+  <a href="04-方法论.html" class="cur">04 方法论</a>
+  <a href="05-总结.html">05 总结</a>
+</div></nav>
+
+<div class="wrap">
+
+<header class="art-head">
+  <div class="chapno">PART 04 · 方法论</div>
+  <h1>省钱、防错、不丢数据
+    <span class="sub">Token 治理的四个优先级、卸载式熔断、三层记忆的职责边界</span>
+  </h1>
+  <div class="art-meta">
+    <span>关键词：<b>前缀缓存 · 卸载式降级 · 视图层压缩</b></span>
+    <span>图：<b>3 张</b></span>
+  </div>
+</header>
+
+<div class="lede">
+  <span class="tag">这一篇讲什么</span>
+  <p>前几篇讲"怎么组织"，这一篇讲"怎么运行得好"。</p>
+  <p>三件事：<strong>怎么把 token 成本砍到五分之一（且零风险）、外挂服务挂了怎么优雅降级、三种记忆各该放什么</strong>。每一件都有反直觉的地方。</p>
+</div>
+
+<h2><span class="idx">01</span>Token 治理：四个优先级</h2>
+
+<p>Agent 跑十轮之后，context 会膨胀到几十万 token。很多人第一反应是"搞摘要压缩"，但<strong>收益最大的其实是另一件事</strong>。</p>
+
+<figure>
+<div class="fig-h"><span class="ft">四个压缩点的作用位置与优先级</span><span class="fk">FIG-01</span></div>
+<div class="fig-b">
+<svg viewBox="0 0 880 540" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,PingFang SC,sans-serif">
+  <defs>
+    <marker id="e1" markerWidth="7.5" markerHeight="7.5" refX="6" refY="3.75" orient="auto">
+      <path d="M0,1 L6,3.75 L0,6.5 Z" fill="#98a1ac"/>
+    </marker>
+  </defs>
+
+  <!-- memory bar -->
+  <text x="24" y="26" fill="#98a1ac" font-size="10" font-family="monospace">Memory（会话消息列表，只增不减）</text>
+  <rect x="24" y="34" width="832" height="46" rx="5" fill="#f5f3ef" stroke="#e3ded6"/>
+  <g font-size="8.5" font-family="monospace">
+    <rect x="30" y="40" width="118" height="34" rx="3" fill="#eef4fb" stroke="#cfe0f2"/>
+    <text x="89" y="61" fill="#2c6bb0" text-anchor="middle">system prompt</text>
+
+    <rect x="154" y="40" width="80" height="34" rx="3" fill="#fdf6e8" stroke="#ecdcb8"/>
+    <text x="194" y="61" fill="#b07a14" text-anchor="middle">时间注入</text>
+
+    <rect x="240" y="40" width="132" height="34" rx="3" fill="#f4f0fb" stroke="#ddd2f2"/>
+    <text x="306" y="61" fill="#6f4fa8" text-anchor="middle">SKILL.md 全文</text>
+
+    <rect x="378" y="40" width="110" height="34" rx="3" fill="#eef7f2" stroke="#c9e6d9"/>
+    <text x="433" y="61" fill="#2f7d5d" text-anchor="middle">工具结果×N</text>
+
+    <rect x="494" y="40" width="130" height="34" rx="3" fill="#fdf3ee" stroke="#f0cdbb"/>
+    <text x="559" y="61" fill="#c8602f" text-anchor="middle">MCP 巨型 JSON</text>
+
+    <rect x="630" y="40" width="220" height="34" rx="3" fill="#f5f3ef" stroke="#e3ded6"/>
+    <text x="740" y="61" fill="#6b747f" text-anchor="middle">后续多轮历史 …</text>
+  </g>
+
+  <!-- 4 points -->
+  <g font-size="9.5">
+    <!-- P0 -->
+    <line x1="89" y1="80" x2="89" y2="106" stroke="#2c6bb0" stroke-width="1.3" marker-end="url(#e1)"/>
+    <rect x="24" y="110" width="196" height="92" rx="8" fill="#eef4fb" stroke="#cfe0f2"/>
+    <text x="38" y="128" fill="#2c6bb0" font-size="10.5" font-weight="700" font-family="monospace">P0 · 前缀缓存</text>
+    <text x="38" y="146" fill="#3d454e" font-size="10">静态内容锁死在最前</text>
+    <text x="38" y="162" fill="#3d454e" font-size="10">动态内容拆成独立消息</text>
+    <text x="38" y="182" fill="#2f7d5d" font-size="9.5" font-weight="600">省 80% · 零风险</text>
+    <text x="38" y="196" fill="#98a1ac" font-size="9">不改语义，只改结构</text>
+
+    <!-- P1 -->
+    <line x1="306" y1="80" x2="306" y2="106" stroke="#6f4fa8" stroke-width="1.3" marker-end="url(#e1)"/>
+    <rect x="240" y="110" width="196" height="92" rx="8" fill="#f4f0fb" stroke="#ddd2f2"/>
+    <text x="254" y="128" fill="#6f4fa8" font-size="10.5" font-weight="700" font-family="monospace">P1 · 长文本折叠</text>
+    <text x="254" y="146" fill="#3d454e" font-size="10">技能正文用完折叠为占位符</text>
+    <text x="254" y="162" fill="#3d454e" font-size="10">只改"发给 LLM 的副本"</text>
+    <text x="254" y="182" fill="#2f7d5d" font-size="9.5" font-weight="600">省 30~50% · 低风险</text>
+    <text x="254" y="196" fill="#98a1ac" font-size="9">占位符提示可重新加载</text>
+
+    <!-- P2 -->
+    <line x1="559" y1="80" x2="559" y2="106" stroke="#2f7d5d" stroke-width="1.3" marker-end="url(#e1)"/>
+    <rect x="456" y="110" width="210" height="92" rx="8" fill="#eef7f2" stroke="#c9e6d9"/>
+    <text x="470" y="128" fill="#2f7d5d" font-size="10.5" font-weight="700" font-family="monospace">P2 · 结果瘦身</text>
+    <text x="470" y="146" fill="#3d454e" font-size="10">去重 + 去空 + 去冗余字段</text>
+    <text x="470" y="162" fill="#3d454e" font-size="10">（删掉重复的 structuredContent）</text>
+    <text x="470" y="182" fill="#2f7d5d" font-size="9.5" font-weight="600">省 30% · 中风险</text>
+    <text x="470" y="196" fill="#c8602f" font-size="9">去空时勿删 0 / false</text>
+
+    <!-- P3 -->
+    <line x1="740" y1="80" x2="740" y2="106" stroke="#b07a14" stroke-width="1.3" marker-end="url(#e1)"/>
+    <rect x="686" y="110" width="170" height="92" rx="8" fill="#fdf6e8" stroke="#ecdcb8"/>
+    <text x="700" y="128" fill="#b07a14" font-size="10.5" font-weight="700" font-family="monospace">P3 · 自动摘要</text>
+    <text x="700" y="146" fill="#3d454e" font-size="10">超阈值时摘要旧消息</text>
+    <text x="700" y="162" fill="#3d454e" font-size="10">框架级 AutoContext</text>
+    <text x="700" y="182" fill="#c8602f" font-size="9.5" font-weight="600">有损 · 高风险</text>
+    <text x="700" y="196" fill="#98a1ac" font-size="9">可能丢关键信息</text>
+  </g>
+
+  <!-- pyramid -->
+  <line x1="24" y1="228" x2="856" y2="228" stroke="#e3ded6"/>
+  <text x="24" y="252" fill="#98a1ac" font-size="10" font-family="monospace">实施优先级：从下往上做，收益递减但风险递增</text>
+
+  <rect x="180" y="392" width="520" height="46" rx="7" fill="#eef4fb" stroke="#cfe0f2"/>
+  <text x="440" y="412" fill="#2c6bb0" font-size="11.5" text-anchor="middle" font-weight="700">P0 前缀缓存 · 省 80% · 零风险</text>
+  <text x="440" y="430" fill="#6b747f" font-size="9.5" text-anchor="middle">先做这个，投入最小收益最大</text>
+
+  <rect x="228" y="340" width="424" height="44" rx="7" fill="#f4f0fb" stroke="#ddd2f2"/>
+  <text x="440" y="359" fill="#6f4fa8" font-size="11.5" text-anchor="middle" font-weight="700">P1 长文本折叠 · 省 30~50% · 低风险</text>
+  <text x="440" y="376" fill="#6b747f" font-size="9.5" text-anchor="middle">识别"用完就没用"的长文本</text>
+
+  <rect x="284" y="288" width="312" height="44" rx="7" fill="#eef7f2" stroke="#c9e6d9"/>
+  <text x="440" y="307" fill="#2f7d5d" font-size="11.5" text-anchor="middle" font-weight="700">P2 结果瘦身 · 省 30% · 中风险</text>
+  <text x="440" y="324" fill="#6b747f" font-size="9.5" text-anchor="middle">需了解每种工具返回的数据结构</text>
+
+  <rect x="340" y="452" width="200" height="44" rx="7" fill="#fdf6e8" stroke="#ecdcb8"/>
+  <text x="440" y="471" fill="#b07a14" font-size="11.5" text-anchor="middle" font-weight="700">P3 自动摘要 · 有损</text>
+  <text x="440" y="488" fill="#6b747f" font-size="9.5" text-anchor="middle">前面都做完了还不够才考虑</text>
+
+  <path d="M440,452 L440,438 L440,392" fill="none" stroke="#98a1ac" stroke-width="1" stroke-dasharray="3,3" marker-end="url(#e1)"/>
+</svg>
+</div>
+<figcaption><b>图 4-1</b> · 四个压缩点里，<b>P0 是唯一零风险的</b>——它只改结构不改内容。而 P3（自动摘要）是有损的，应该最后做。</figcaption>
+</figure>
+
+<h3>P0 为什么能省 80%：一个具体的坑</h3>
+
+<p>Agent 必须知道"今天几号"才能理解"下周三"。最直觉的做法是拼进 system prompt——但这样<strong>每轮请求的 system prompt 都不同，隐式缓存全部失效</strong>。</p>
+
+<pre><code><span class="cap">对比</span><span class="cmt">// ❌ 错误：日期写进 system prompt 首条</span>
+[SYSTEM] 你是差旅助手，今天是 2026-12-06...   <span class="cmt">// 每天都在变</span>
+[USER]   帮我订下周机票
+<span class="cmt">// 后果：整段 system prompt（约 4000 token）永远无法命中缓存</span>
+
+<span class="cmt">// ✅ 正确：动态内容作为「第二条」system 消息注入</span>
+[SYSTEM] 你是差旅助手...（完全静态，逐字不变）
+[SYSTEM] 当前时间：2026-12-06 16:30          <span class="cmt">// 前缀仍可命中缓存</span>
+[USER]   帮我订下周机票</code></pre>
+
+<p>源码注释把收益算得很清楚：</p>
+
+<blockquote>
+<p>保持 system prompt（第一条 system message）文本在同一天内完全稳定，使隐式缓存能够命中前缀（<strong>~4000 token 按 20% 计费</strong>），而动态时间作为第二条 system message 注入，不影响前缀匹配。</p>
+</blockquote>
+
+<div class="callout g">
+  <span class="t">一条适用所有 LLM API 的原则</span>
+  <p><strong>缓存友好的 prompt 结构 = 静态内容在前 + 动态内容在后 + 永不回溯修改历史。</strong></p>
+  <p>Anthropic 的 <code>cache_control</code>、OpenAI 的 automatic caching、阿里的隐式缓存，全都是<em>前缀匹配</em>。任何"从头插一段"的操作都会让缓存全废。</p>
+</div>
+
+<h2><span class="idx">02</span>P2 的陷阱：去空字段时别删 0 和 false</h2>
+
+<p>压缩 MCP 工具结果时，一个看似安全的操作是"去掉空字段"。但这里有个容易踩的坑：</p>
+
+<table>
+  <tr><th>字段</th><th>朴素判断</th><th>正确判断</th></tr>
+  <tr><td><code>"price": 0</code></td><td>❌ 当空值删掉</td><td>✅ 保留（免费改签！）</td></tr>
+  <tr><td><code>"available": false</code></td><td>❌ 当空值删掉</td><td>✅ 保留（无票！）</td></tr>
+  <tr><td><code>"note": ""</code></td><td>✅ 删掉</td><td>✅ 删掉</td></tr>
+  <tr><td><code>"tags": []</code></td><td>✅ 删掉</td><td>✅ 删掉</td></tr>
+</table>
+
+<p>源码注释专门写明了这条边界：</p>
+
+<blockquote>
+<p>去空字段：递归移除无值字段（null、空白字符串、空数组、空对象），<strong>数字 <code>0</code> 与布尔 <code>false</code> 视为有效值予以保留</strong></p>
+</blockquote>
+
+<div class="callout w">
+  <span class="t">为什么这条要写进注释</span>
+  <p>因为它<b>踩过坑</b>。用 Java 的 <code>if (v == null || "".equals(v))</code> 这类判断时，很容易顺手把 <code>0</code> 和 <code>false</code> 也归为"空"。</p>
+  <p>结果：LLM 看到"改签费用字段不存在"，就以为"没提供费用信息"，而不是"免费" —— <b>决策直接错了</b>。</p>
+</div>
+
+<h2><span class="idx">03</span>外挂服务挂了怎么办：卸载式降级</h2>
+
+<p>航司、酒店、途牛这些外部 API 必然不可靠。标准做法是熔断。但熔断之后<strong>做什么</strong>，才是关键决策。</p>
+
+<figure>
+<div class="fig-h"><span class="ft">三态熔断 + 两种降级方式对比</span><span class="fk">FIG-02</span></div>
+<div class="fig-b">
+<svg viewBox="0 0 880 500" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,PingFang SC,sans-serif">
+  <defs>
+    <marker id="e2g" markerWidth="8" markerHeight="8" refX="6.5" refY="4" orient="auto">
+      <path d="M0,1 L6.5,4 L0,7 Z" fill="#2f7d5d"/>
+    </marker>
+    <marker id="e2r" markerWidth="8" markerHeight="8" refX="6.5" refY="4" orient="auto">
+      <path d="M0,1 L6.5,4 L0,7 Z" fill="#c8602f"/>
+    </marker>
+    <marker id="e2o" markerWidth="8" markerHeight="8" refX="6.5" refY="4" orient="auto">
+      <path d="M0,1 L6.5,4 L0,7 Z" fill="#b07a14"/>
+    </marker>
+  </defs>
+
+  <!-- CLOSED -->
+  <rect x="30" y="80" width="180" height="76" rx="10" fill="#eef7f2" stroke="#c9e6d9" stroke-width="1.5"/>
+  <text x="120" y="104" fill="#2f7d5d" font-size="13.5" text-anchor="middle" font-weight="700">CLOSED</text>
+  <text x="120" y="122" fill="#6b747f" font-size="10" text-anchor="middle">工具正常可用</text>
+  <text x="120" y="140" fill="#98a1ac" font-size="9" text-anchor="middle" font-family="monospace">失败计数 = 0</text>
+
+  <!-- OPEN -->
+  <rect x="350" y="80" width="180" height="76" rx="10" fill="#fdf3ee" stroke="#f0cdbb" stroke-width="1.5"/>
+  <text x="440" y="104" fill="#c8602f" font-size="13.5" text-anchor="middle" font-weight="700">OPEN</text>
+  <text x="440" y="122" fill="#6b747f" font-size="10" text-anchor="middle">工具已从 Toolkit 移除</text>
+  <text x="440" y="140" fill="#98a1ac" font-size="9" text-anchor="middle" font-family="monospace">状态存 Redis</text>
+
+  <!-- HALF_OPEN -->
+  <rect x="670" y="80" width="180" height="76" rx="10" fill="#fdf6e8" stroke="#ecdcb8" stroke-width="1.5"/>
+  <text x="760" y="104" fill="#b07a14" font-size="13.5" text-anchor="middle" font-weight="700">HALF_OPEN</text>
+  <text x="760" y="122" fill="#6b747f" font-size="10" text-anchor="middle">冷却期过，放行试探</text>
+  <text x="760" y="140" fill="#98a1ac" font-size="9" text-anchor="middle" font-family="monospace">单次请求验证</text>
+
+  <!-- transitions -->
+  <path d="M210,118 L346,118" stroke="#c8602f" stroke-width="1.6" marker-end="url(#e2r)"/>
+  <text x="278" y="110" fill="#c8602f" font-size="10" text-anchor="middle" font-family="monospace">失败 × N</text>
+  <text x="278" y="132" fill="#98a1ac" font-size="9" text-anchor="middle">PostActing 统计</text>
+
+  <path d="M530,118 L666,118" stroke="#b07a14" stroke-width="1.6" marker-end="url(#e2o)"/>
+  <text x="598" y="110" fill="#b07a14" font-size="10" text-anchor="middle" font-family="monospace">冷却期过</text>
+  <text x="598" y="132" fill="#98a1ac" font-size="9" text-anchor="middle">PreReasoning 判定</text>
+
+  <path d="M760,80 L760,40 L120,40 L120,76" fill="none" stroke="#2f7d5d" stroke-width="1.6" marker-end="url(#e2g)"/>
+  <text x="440" y="33" fill="#2f7d5d" font-size="10" text-anchor="middle" font-family="monospace">试探成功 → 恢复</text>
+
+  <path d="M670,156 L640,156 L640,180 L440,180 L440,160" fill="none" stroke="#c8602f" stroke-width="1.6" marker-end="url(#e2r)"/>
+  <text x="556" y="174" fill="#c8602f" font-size="10" text-anchor="middle" font-family="monospace">试探失败 → 重新 OPEN</text>
+
+  <!-- 分隔 -->
+  <line x1="20" y1="216" x2="860" y2="216" stroke="#e3ded6"/>
+  <text x="20" y="240" fill="#98a1ac" font-size="10" font-family="monospace">熔断触发后，两种做法的效果差异</text>
+
+  <!-- 做法A -->
+  <rect x="20" y="252" width="410" height="196" rx="9" fill="#fdf3ee" stroke="#f0cdbb"/>
+  <text x="38" y="274" fill="#c8602f" font-size="11.5" font-weight="700">❌ 做法 A：返回错误信息</text>
+
+  <rect x="38" y="286" width="150" height="26" rx="4" fill="#fff" stroke="#f0cdbb"/>
+  <text x="113" y="303" fill="#3d454e" font-size="10" text-anchor="middle">LLM 收到"工具失败"</text>
+  <line x1="113" y1="312" x2="113" y2="328" stroke="#c8602f" stroke-width="1.2" marker-end="url(#e2r)"/>
+  <rect x="38" y="332" width="150" height="26" rx="4" fill="#fdf3ee" stroke="#f0cdbb"/>
+  <text x="113" y="349" fill="#c8602f" font-size="10" text-anchor="middle">再试一次</text>
+  <line x1="113" y1="358" x2="113" y2="374" stroke="#c8602f" stroke-width="1.2" marker-end="url(#e2r)"/>
+  <rect x="38" y="378" width="150" height="26" rx="4" fill="#fdf3ee" stroke="#f0cdbb"/>
+  <text x="113" y="395" fill="#c8602f" font-size="10" text-anchor="middle">又失败…</text>
+
+  <text x="206" y="300" fill="#3d454e" font-size="10">工具仍在 Toolkit 里</text>
+  <text x="206" y="318" fill="#6b747f" font-size="10">→ LLM 会反复选它</text>
+  <text x="206" y="342" fill="#c8602f" font-size="10" font-weight="600">→ 浪费 maxIters 轮次</text>
+  <text x="206" y="360" fill="#6b747f" font-size="10">→ 用户等待变长</text>
+  <text x="206" y="384" fill="#6b747f" font-size="10">→ 可能烧光 15 轮还</text>
+  <text x="206" y="400" fill="#6b747f" font-size="10">　 没出结果</text>
+
+  <!-- 做法B -->
+  <rect x="450" y="252" width="410" height="196" rx="9" fill="#eef7f2" stroke="#c9e6d9"/>
+  <text x="468" y="274" fill="#2f7d5d" font-size="11.5" font-weight="700">✅ 做法 B：从 Toolkit 移除</text>
+
+  <rect x="468" y="286" width="150" height="26" rx="4" fill="#fff" stroke="#c9e6d9"/>
+  <text x="543" y="303" fill="#3d454e" font-size="10" text-anchor="middle">工具消失</text>
+  <line x1="543" y1="312" x2="543" y2="328" stroke="#2f7d5d" stroke-width="1.2" marker-end="url(#e2g)"/>
+  <rect x="468" y="332" width="150" height="26" rx="4" fill="#eef7f2" stroke="#c9e6d9"/>
+  <text x="543" y="349" fill="#2f7d5d" font-size="10" text-anchor="middle">LLM 选其他路径</text>
+  <line x1="543" y1="358" x2="543" y2="374" stroke="#2f7d5d" stroke-width="1.2" marker-end="url(#e2g)"/>
+  <rect x="468" y="378" width="150" height="26" rx="4" fill="#eef7f2" stroke="#c9e6d9"/>
+  <text x="543" y="395" fill="#2f7d5d" font-size="10" text-anchor="middle">自然给出替代</text>
+
+  <text x="636" y="300" fill="#3d454e" font-size="10">工具不在候选项里</text>
+  <text x="636" y="318" fill="#6b747f" font-size="10">→ LLM 不会选它</text>
+  <text x="636" y="342" fill="#2f7d5d" font-size="10" font-weight="600">→ 直接走兜底话术</text>
+  <text x="636" y="360" fill="#6b747f" font-size="10">→ "航班查询暂不可用"</text>
+  <text x="636" y="384" fill="#6b747f" font-size="10">→ 轮次不浪费</text>
+  <text x="636" y="400" fill="#6b747f" font-size="10">→ 响应及时</text>
+</svg>
+</div>
+<figcaption><b>图 4-2</b> · 状态机是标准的。<b>真正的洞察是"降级方式"</b>：不把失败暴露给 LLM，而是改变它的可用选项。</figcaption>
+</figure>
+
+<div class="callout g">
+  <span class="t">这个思路的本质</span>
+  <p><strong>它利用了 LLM"只会在工具箱里选"的特性。</strong></p>
+  <p>模型看到工具箱里没有 <code>flight_search</code>，就会自然地说"航班查询暂不可用，建议稍后再试"，而不是陷入"我再试一次"的循环。</p>
+  <p>反过来，如果返回错误信息，模型会理解成"这次失败了，再试试可能就行"——<b>这是人的直觉，但不是好设计</b>。</p>
+</div>
+
+<h3>两个关键约束</h3>
+
+<table>
+  <tr><th>约束</th><th>原因</th></tr>
+  <tr>
+    <td><b>熔断粒度按工具，不按服务</b></td>
+    <td>航班接口挂了不该影响酒店查询。粒度越细，可用性越高。</td>
+  </tr>
+  <tr>
+    <td><b>状态存 Redis，不存内存</b></td>
+    <td>多实例部署时，一个实例发现 API 挂了，其他实例也应该立刻知道。</td>
+  </tr>
+</table>
+
+<h3>怎么判断"失败"：只看框架异常</h3>
+
+<p>源码注释里有一条很容易忽略的规定：</p>
+
+<blockquote>
+<p>错误识别：<strong>仅识别框架异常前缀 <code>[ERROR]</code></strong>。本 hook 不针对具体业务字段做特殊识别。</p>
+</blockquote>
+
+<div class="callout w">
+  <span class="t">为什么不按业务字段判断</span>
+  <p>如果按"返回内容里有没有 error 字段"来判断失败，会把<b>业务性失败</b>（票卖完了、日期没航班）误判为<b>系统性故障</b>（服务挂了）。</p>
+  <p>结果：正常的工具被熔断，用户在"明明可以查、只是没票"的情况下收到"服务不可用"。</p>
+  <p><b>正确做法：只有超时、连接失败、5xx 这类框架层异常才算失败；业务错误是正常响应，要原样交给 LLM 处理。</b></p>
+</div>
+
+<h2><span class="idx">04</span>三层记忆：什么放哪</h2>
+
+<p>记忆分三层不是设计品味，是<strong>三个不同的问题</strong>：</p>
+
+<figure>
+<div class="fig-h"><span class="ft">三层记忆的职责边界</span><span class="fk">FIG-03</span></div>
+<div class="fig-b">
+<svg viewBox="0 0 860 490" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,PingFang SC,sans-serif">
+  <!-- 外层 Session -->
+  <rect x="20" y="16" width="820" height="450" rx="14" fill="#fdf6e8" fill-opacity=".5" stroke="#ecdcb8" stroke-dasharray="6,5"/>
+  <text x="38" y="40" fill="#b07a14" font-size="10.5" font-family="monospace" letter-spacing="1">③ 持久层 · Session（跨进程 / 跨设备，Redis）</text>
+  <text x="38" y="58" fill="#98a1ac" font-size="9.5">解决：服务重启、多实例、换设备后如何接着聊</text>
+
+  <!-- 中层 LTM -->
+  <rect x="56" y="74" width="748" height="366" rx="12" fill="#f4f0fb" fill-opacity=".55" stroke="#ddd2f2" stroke-dasharray="6,5"/>
+  <text x="74" y="98" fill="#6f4fa8" font-size="10.5" font-family="monospace" letter-spacing="1">② 长期层 · LongTermMemory（跨会话，百炼）</text>
+  <text x="74" y="116" fill="#98a1ac" font-size="9.5">解决：用户上次说过"我常坐国航"这次还记得吗</text>
+
+  <!-- 内层 Memory -->
+  <rect x="92" y="132" width="676" height="290" rx="10" fill="#eef7f2" fill-opacity=".6" stroke="#c9e6d9"/>
+  <text x="110" y="156" fill="#2f7d5d" font-size="10.5" font-family="monospace" letter-spacing="1">① 短期层 · Memory（会话内，Agent 内存）</text>
+  <text x="110" y="174" fill="#98a1ac" font-size="9.5">解决：这一轮对话中 LLM 要看到什么</text>
+
+  <!-- Memory 内容 -->
+  <g font-size="9.5">
+    <rect x="110" y="188" width="184" height="40" rx="5" fill="#fff" stroke="#c9e6d9"/>
+    <text x="202" y="205" fill="#2f7d5d" text-anchor="middle" font-weight="600">system prompt</text>
+    <text x="202" y="219" fill="#98a1ac" text-anchor="middle" font-size="8.5">静态，锁死缓存</text>
+
+    <rect x="308" y="188" width="200" height="40" rx="5" fill="#fff" stroke="#c9e6d9"/>
+    <text x="408" y="205" fill="#2f7d5d" text-anchor="middle" font-weight="600">对话历史</text>
+    <text x="408" y="219" fill="#98a1ac" text-anchor="middle" font-size="8.5">逐轮累积，超阈值压缩</text>
+
+    <rect x="522" y="188" width="200" height="40" rx="5" fill="#fff" stroke="#c9e6d9"/>
+    <text x="622" y="205" fill="#2f7d5d" text-anchor="middle" font-weight="600">工具调用与结果</text>
+    <text x="622" y="219" fill="#98a1ac" text-anchor="middle" font-size="8.5">写回前先压缩</text>
+  </g>
+
+  <rect x="110" y="240" width="612" height="36" rx="5" fill="#fdf6e8" stroke="#ecdcb8"/>
+  <text x="416" y="263" fill="#b07a14" text-anchor="middle" font-size="10" font-weight="600">每轮 reasoning 都会把整个 Memory 重放给 LLM → 所以体积治理针对这一层</text>
+
+  <!-- LTM 内容 -->
+  <rect x="110" y="290" width="400" height="112" rx="6" fill="#f4f0fb" stroke="#ddd2f2"/>
+  <text x="126" y="310" fill="#6f4fa8" font-size="10" font-weight="700">LTM 存的典型内容</text>
+  <text x="126" y="330" fill="#3d454e" font-size="9.5">· 常飞航司：国航</text>
+  <text x="126" y="348" fill="#3d454e" font-size="9.5">· 酒店偏好：全季 / 万豪</text>
+  <text x="126" y="366" fill="#3d454e" font-size="9.5">· 座位：靠窗 / 安全通道</text>
+  <text x="126" y="384" fill="#3d454e" font-size="9.5">· 出发时段：早班（8 点前）</text>
+
+  <rect x="528" y="290" width="194" height="112" rx="6" fill="#f4f0fb" stroke="#ddd2f2"/>
+  <text x="544" y="310" fill="#6f4fa8" font-size="10" font-weight="700">存取模式</text>
+  <text x="544" y="330" fill="#b07a14" font-size="9.5" font-weight="600">AGENT_CONTROL</text>
+  <text x="544" y="348" fill="#3d454e" font-size="9.5">= LLM 自主决定</text>
+  <text x="544" y="366" fill="#3d454e" font-size="9.5">　何时记 / 何时读</text>
+  <text x="544" y="386" fill="#98a1ac" font-size="8.5">而非框架每轮都存</text>
+</svg>
+</div>
+<figcaption><b>图 4-3</b> · 判断标准很简单：<b>"这条信息是这一轮要用的，还是下次还要用的？"</b></figcaption>
+</figure>
+
+<table>
+  <tr><th>信息类型</th><th>放哪</th><th>理由</th></tr>
+  <tr><td>系统提示词、工具说明</td><td>Memory（静态前缀）</td><td>每轮都要发，必须缓存</td></tr>
+  <tr><td>本轮问答</td><td>Memory</td><td>只在当前会话内有效</td></tr>
+  <tr><td>"我常坐国航"</td><td><b>LongTermMemory</b></td><td>下次还想用</td></tr>
+  <tr><td>当前任务进度、待办</td><td><b>Session（Redis）</b></td><td>重启不能丢</td></tr>
+  <tr><td>熔断器状态</td><td><b>Session/Redis</b></td><td>多实例要共享</td></tr>
+  <tr><td>工具返回的大 JSON</td><td>Memory（压缩后）</td><td>用完即弃，不留 LTM</td></tr>
+</table>
+
+<h3>AGENT_CONTROL 的取舍</h3>
+
+<table>
+  <tr><th>模式</th><th>谁决定</th><th>优点</th><th>缺点</th></tr>
+  <tr><td>自动模式</td><td>框架每轮都尝试</td><td>不会漏</td><td>噪音大、成本高</td></tr>
+  <tr><td><b>AGENT_CONTROL</b></td><td><b>LLM 自主判断</b></td><td>精准，只存有价值的</td><td><b>可能永远不存</b></td></tr>
+</table>
+
+<div class="callout">
+  <span class="t">项目选择 AGENT_CONTROL 是合理的</span>
+  <p>差旅偏好是<b>稀疏事件</b>（用户很少主动说"我常坐国航"）。自动模式会导致每轮对话都触发一次记忆写入，成本和噪音都不可接受。</p>
+  <p><b>但建议加兜底</b>：会话结束时用一个便宜的模型扫一遍，提取可能的偏好。否则用户说了三次"我不坐红眼航班"，系统可能一次都没记住。</p>
+</div>
+
+<h2><span class="idx">05</span>会话恢复：状态清单与恢复流程</h2>
+
+<p>03 篇讲了"为什么"要状态外置，这一节补"外置什么"和"怎么恢复"。</p>
+
+<figure>
+<div class="fig-h"><span class="ft">状态外置与恢复流程</span><span class="fk">FIG-04</span></div>
+<div class="fig-b">
+<svg viewBox="0 0 880 480" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,PingFang SC,sans-serif">
+  <defs>
+    <marker id="f1" markerWidth="8" markerHeight="8" refX="6.5" refY="4" orient="auto">
+      <path d="M0,1 L6.5,4 L0,7 Z" fill="#6f4fa8"/>
+    </marker>
+  </defs>
+
+  <rect x="20" y="30" width="240" height="230" rx="10" fill="#fdf3ee" stroke="#f0cdbb"/>
+  <text x="36" y="52" fill="#c8602f" font-size="10.5" font-family="monospace" letter-spacing="1">Agent 实例（内存）</text>
+  <text x="36" y="68" fill="#b8927a" font-size="9">进程重启即消失</text>
+
+  <g font-size="9.5">
+    <rect x="36" y="80" width="208" height="26" rx="4" fill="#fff" stroke="#f0cdbb"/>
+    <text x="140" y="97" fill="#3d454e" text-anchor="middle">Message Memory</text>
+    <rect x="36" y="114" width="208" height="26" rx="4" fill="#fff" stroke="#f0cdbb"/>
+    <text x="140" y="131" fill="#3d454e" text-anchor="middle">PlanNotebook（多意图计划）</text>
+    <rect x="36" y="148" width="208" height="26" rx="4" fill="#fff" stroke="#f0cdbb"/>
+    <text x="140" y="165" fill="#3d454e" text-anchor="middle">待完成的工具调用</text>
+    <rect x="36" y="182" width="208" height="26" rx="4" fill="#fff" stroke="#f0cdbb"/>
+    <text x="140" y="199" fill="#3d454e" text-anchor="middle">当前活跃的子 Agent</text>
+    <rect x="36" y="216" width="208" height="26" rx="4" fill="#fff" stroke="#f0cdbb"/>
+    <text x="140" y="233" fill="#3d454e" text-anchor="middle">熔断器状态</text>
+  </g>
+
+  <path d="M260,145 L316,145" stroke="#6f4fa8" stroke-width="1.6" marker-end="url(#f1)"/>
+  <text x="288" y="136" fill="#6f4fa8" font-size="9.5" text-anchor="middle" font-family="monospace">save</text>
+  <text x="288" y="160" fill="#98a1ac" font-size="8.5" text-anchor="middle">工具完成后</text>
+
+  <rect x="320" y="30" width="240" height="230" rx="10" fill="#eef7f2" stroke="#c9e6d9"/>
+  <text x="336" y="52" fill="#2f7d5d" font-size="10.5" font-family="monospace" letter-spacing="1">Redis（外置状态）</text>
+  <text x="336" y="68" fill="#7ec4b4" font-size="9">跨实例 · 重启不丢</text>
+
+  <g font-size="9" font-family="monospace">
+    <rect x="336" y="80" width="208" height="24" rx="4" fill="#fff" stroke="#c9e6d9"/>
+    <text x="346" y="96" fill="#2f7d5d">session:{id}:memory</text>
+    <rect x="336" y="112" width="208" height="24" rx="4" fill="#fff" stroke="#c9e6d9"/>
+    <text x="346" y="128" fill="#2f7d5d">session:{id}:plan</text>
+    <rect x="336" y="144" width="208" height="24" rx="4" fill="#fff" stroke="#c9e6d9"/>
+    <text x="346" y="160" fill="#2f7d5d">session:{id}:pendingTool</text>
+    <rect x="336" y="176" width="208" height="24" rx="4" fill="#fff" stroke="#c9e6d9"/>
+    <text x="346" y="192" fill="#2f7d5d">session:{id}:activeAgent</text>
+    <rect x="336" y="208" width="208" height="24" rx="4" fill="#fff" stroke="#c9e6d9"/>
+    <text x="346" y="224" fill="#2f7d5d">breaker:{tool}:state</text>
+  </g>
+
+  <path d="M560,145 L616,145" stroke="#6f4fa8" stroke-width="1.6" marker-end="url(#f1)"/>
+  <text x="588" y="136" fill="#6f4fa8" font-size="9.5" text-anchor="middle" font-family="monospace">load</text>
+  <text x="588" y="160" fill="#98a1ac" font-size="8.5" text-anchor="middle">每次请求</text>
+
+  <rect x="620" y="30" width="240" height="230" rx="10" fill="#f4f0fb" stroke="#ddd2f2"/>
+  <text x="636" y="52" fill="#6f4fa8" font-size="10.5" font-family="monospace" letter-spacing="1">新建 Agent（prototype）</text>
+  <text x="636" y="68" fill="#9a86c4" font-size="9">每请求新实例</text>
+
+  <text x="636" y="92" fill="#3d454e" font-size="9.5">按状态决定 Agent 形态：</text>
+  <rect x="636" y="102" width="208" height="42" rx="4" fill="#fff" stroke="#ddd2f2"/>
+  <text x="648" y="118" fill="#6f4fa8" font-size="9" font-family="monospace">hasPlan ? 挂 PlanNotebook</text>
+  <text x="648" y="134" fill="#6f4fa8" font-size="9" font-family="monospace">        : 不挂（无计划可恢复）</text>
+
+  <text x="636" y="166" fill="#3d454e" font-size="9.5">恢复三件事：</text>
+  <text x="648" y="184" fill="#6b747f" font-size="9">· 装载 memory 快照</text>
+  <text x="648" y="202" fill="#6b747f" font-size="9">· 重挂熔断器状态</text>
+  <text x="648" y="220" fill="#6b747f" font-size="9">· 恢复待完成工具调用</text>
+
+  <line x1="20" y1="290" x2="860" y2="290" stroke="#e3ded6"/>
+  <text x="20" y="312" fill="#98a1ac" font-size="9.5" font-family="monospace">为什么必须"重建"而不是"复用"</text>
+
+  <g font-size="9.5">
+    <rect x="20" y="324" width="270" height="76" rx="7" fill="#fdf6e8" stroke="#ecdcb8"/>
+    <text x="36" y="344" fill="#b07a14" font-weight="700">场景 1：服务重启</text>
+    <text x="36" y="362" fill="#3d454e">内存全丢，不外置则</text>
+    <text x="36" y="378" fill="#c8602f">用户进行中任务全部作废</text>
+    <text x="36" y="394" fill="#98a1ac" font-size="8.5">→ 外置后可无缝续上</text>
+
+    <rect x="305" y="324" width="270" height="76" rx="7" fill="#fdf6e8" stroke="#ecdcb8"/>
+    <text x="321" y="344" fill="#b07a14" font-weight="700">场景 2：多实例负载均衡</text>
+    <text x="321" y="362" fill="#3d454e">请求 A 打实例 1，</text>
+    <text x="321" y="378" fill="#c8602f">请求 B 打实例 2 找不到上下文</text>
+    <text x="321" y="394" fill="#98a1ac" font-size="8.5">→ 外置后任意实例可处理</text>
+
+    <rect x="590" y="324" width="270" height="76" rx="7" fill="#fdf6e8" stroke="#ecdcb8"/>
+    <text x="606" y="344" fill="#b07a14" font-weight="700">场景 3：用户换设备</text>
+    <text x="606" y="362" fill="#3d454e">手机上说一半，</text>
+    <text x="606" y="378" fill="#c8602f">换电脑看不到之前进度</text>
+    <text x="606" y="394" fill="#98a1ac" font-size="8.5">→ 外置后跨设备可续</text>
+  </g>
+
+  <rect x="20" y="418" width="840" height="50" rx="8" fill="#eef7f2" stroke="#c9e6d9"/>
+  <text x="36" y="438" fill="#2f7d5d" font-size="10" font-weight="700">核心取舍：</text>
+  <text x="106" y="438" fill="#3d454e" font-size="10">Agent 实例变成"无状态计算单元"，所有状态在外部</text>
+  <text x="36" y="458" fill="#6b747f" font-size="9.5">代价：每次请求要重建（有开销）。收益：服务可随意重启/扩容/迁移。LLM 调用耗时远大于重建开销，通常值得。</text>
+</svg>
+</div>
+<figcaption><b>图 4-4</b> · 五类状态全部外置到 Redis，每次请求按状态重建 Agent。</figcaption>
+</figure>
+
+<h3>恢复流程四步</h3>
+
+<ol class="points">
+  <li><b>读 Redis 拿会话快照。</b>不存在则按新会话处理。</li>
+  <li><b>判断有无未完成计划。</b><code>hasOngoingPlan(sessionId)</code> 为真才挂 PlanNotebook。<b>不挂时 LLM 也看不到 plan 类工具，少几个干扰项。</b></li>
+  <li><b>重挂熔断器状态。</b>读各工具 OPEN/HALF_OPEN，决定哪些工具不进入 Toolkit。</li>
+  <li><b>恢复待完成工具调用。</b>上次在工具执行中途断的，要知道"哪个调了一半"。</li>
+</ol>
+
+<div class="callout w">
+  <span class="t">第 4 步最容易遗漏</span>
+  <p>场景：用户点了"确认预订"，系统正调航司 API 出票，此时服务重启。</p>
+  <p><b>票可能已出，但本地没记录。</b>恢复后若直接重试，会重复出票、重复扣款。</p>
+  <p>这就是 <code>PendingToolSessionStore</code> 的意义：<b>记录"执行中的危险操作"，恢复时先查证再决定是否重试。</b></p>
+</div>
+
+<div class="callout">
+  <span class="t">顺序建议</span>
+  <p>状态外置会让调试变痛苦（每次都要看 Redis）。<b>先用单实例、内存状态跑通，需要多实例或遇到重启丢数据时再补。</b></p>
+</div>
+
+<h2><span class="idx">06</span>本篇小结</h2>
+
+<div class="kpis">
+  <div class="kpi">
+    <div class="v">80<small>%</small></div>
+    <div class="k">P0 缓存能省的钱</div>
+    <div class="d">仅靠重排 prompt 结构，零风险</div>
+  </div>
+  <div class="kpi">
+    <div class="v">0<small> 轮</small></div>
+    <div class="k">卸载式降级浪费的轮次</div>
+    <div class="d">vs 返回错误可能烧光 15 轮</div>
+  </div>
+  <div class="kpi">
+    <div class="v">3<small> 层</small></div>
+    <div class="k">记忆职责划分</div>
+    <div class="d">短期 / 长期 / 持久，各解决不同问题</div>
+  </div>
+</div>
+
+<div class="callout v">
+  <span class="t">三个反直觉的点</span>
+  <p><b>1. 省 token 最有效的不是摘要，是"别重复发送"。</b>零风险、零维护，收益最大。</p>
+  <p><b>2. 熔断后不该告诉 LLM"失败了"，该让它"选不到"。</b>利用的是 LLM 只在工具箱里选这个特性。</p>
+  <p><b>3. 去空字段时要保留 0 和 false。</b>它们在业务上是有意义的值，不是"空"。</p>
+</div>
+
+<footer class="art-foot">
+  <div class="next-prev">
+    <a class="nav-card" href="03-时序.html">
+      <div class="lab">上一篇</div>
+      <div class="ti">03 请求时序：一条请求的完整旅程</div>
+    </a>
+    <a class="nav-card next" href="05-总结.html">
+      <div class="lab">下一篇</div>
+      <div class="ti">05 总结：12 条经验、踩过的坑、8 周复刻路径</div>
+    </a>
+  </div>
+  <div class="disclaim">
+    本文基于对一套企业级差旅 Agent 系统源码的阅读整理。该系统声明为非开源项目，文中代码均为讲解性质的节选与简化。仅供技术学习参考。
+  </div>
+</footer>
+
+</div>
+</body>
+</html>

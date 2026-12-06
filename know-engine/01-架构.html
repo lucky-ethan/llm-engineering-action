@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>01 · 架构分层 | 知识引擎架构拆解</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav class="series-nav"><div class="inner">
+  <span class="brand">知识引擎</span>
+  <a href="00-背景.html">00 背景</a>
+  <a href="01-架构.html" class="cur">01 架构</a>
+  <a href="02-检索.html">02 检索链</a>
+  <a href="03-入库.html">03 入库链</a>
+  <a href="04-设计.html">04 关键设计</a>
+  <a href="05-总结.html">05 总结</a>
+</div></nav>
+
+<div class="wrap">
+
+<header class="art-head">
+  <div class="chapno">PART 01 · 架构分层</div>
+  <h1>五层职责与三条边界
+    <span class="sub">为什么 rag 包不依赖 chat 包？为什么检索能力要包在装饰器里？</span>
+  </h1>
+  <div class="art-meta">
+    <span>关键词：<b>分层 · 装饰器 · 框架扩展点</b></span>
+    <span>图：<b>3 张</b></span>
+  </div>
+</header>
+
+<div class="lede">
+  <span class="tag">这一篇讲什么</span>
+  <p>这篇讲"代码为什么这么分"。分层的价值不在现在能跑，而在于<em>以后改一块不会崩另一块</em>。</p>
+  <p>三个决策：<b>rag 层只做能力不做编排</b>、<b>进度感知用装饰器而不是改原类</b>、<b>文档处理走事件不走直接调用</b>。</p>
+</div>
+
+<h2><span class="idx">01</span>五层的职责与依赖方向</h2>
+
+<figure>
+<div class="fig-h"><span class="ft">五层职责与依赖方向</span><span class="fk">FIG-01</span></div>
+<div class="fig-b">
+<svg viewBox="0 0 860 520" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,PingFang SC,sans-serif">
+  <defs>
+    <marker id="b1" markerWidth="8" markerHeight="8" refX="6.5" refY="4" orient="auto">
+      <path d="M0,1 L6.5,4 L0,7 Z" fill="#6b747f"/>
+    </marker>
+  </defs>
+
+  <!-- L1 chat -->
+  <rect x="40" y="20" width="780" height="86" rx="10" fill="#eef4fb" stroke="#cfe0f2"/>
+  <text x="58" y="42" fill="#2c6bb0" font-size="10" font-family="monospace" letter-spacing="1">chat/ · 19 文件 · 编排层</text>
+  <text x="58" y="64" fill="#1d2126" font-size="13" font-weight="700">ChatApplicationService</text>
+  <text x="230" y="64" fill="#6b747f" font-size="11.5">组装 RAG 管道 · 管会话 · 推 SSE</text>
+  <text x="58" y="86" fill="#98a1ac" font-size="10">chat() → ragChat() → doChat()　这是唯一知道"全流程长什么样"的地方</text>
+
+  <!-- L2 ai -->
+  <rect x="40" y="120" width="380" height="94" rx="10" fill="#f4f0fb" stroke="#ddd2f2"/>
+  <text x="58" y="142" fill="#6f4fa8" font-size="10" font-family="monospace" letter-spacing="1">ai/ · 9 文件 · 认知层</text>
+  <text x="58" y="164" fill="#1d2126" font-size="12.5" font-weight="700">意图识别 / 通用对话</text>
+  <text x="58" y="182" fill="#6b747f" font-size="11">Prompt 路由 · 标题生成</text>
+  <text x="58" y="200" fill="#98a1ac" font-size="9.5">Structured Output → Record</text>
+
+  <!-- L3 rag -->
+  <rect x="440" y="120" width="380" height="94" rx="10" fill="#eef7f2" stroke="#c9e6d9"/>
+  <text x="458" y="142" fill="#2f7d5d" font-size="10" font-family="monospace" letter-spacing="1">rag/ · 28 文件 · 检索能力层</text>
+  <text x="458" y="164" fill="#1d2126" font-size="12.5" font-weight="700">改写 / 路由 / 三源检索 / 聚合</text>
+  <text x="458" y="182" fill="#6b747f" font-size="11">切片器 · Reranker · RRF</text>
+  <text x="458" y="200" fill="#98a1ac" font-size="9.5">只实现能力，不知道谁在调</text>
+
+  <!-- L4 document -->
+  <rect x="40" y="234" width="780" height="94" rx="10" fill="#fdf6e8" stroke="#ecdcb8"/>
+  <text x="58" y="256" fill="#b07a14" font-size="10" font-family="monospace" letter-spacing="1">document/ · 52 文件 · 入库层（文件最多）</text>
+  <text x="58" y="278" fill="#1d2126" font-size="12.5" font-weight="700">格式转换 · 智能切片 · 向量化 · 存储</text>
+  <text x="440" y="278" fill="#6b747f" font-size="11">Spring Event 驱动</text>
+  <text x="58" y="300" fill="#98a1ac" font-size="10">ConvertedEvent → 切片 → ChunkedEvent → 向量化　Controller 只发事件不写业务</text>
+  <text x="440" y="300" fill="#98a1ac" font-size="10">XXL-Job 补偿兜底</text>
+
+  <!-- L5 infra -->
+  <rect x="40" y="348" width="780" height="72" rx="10" fill="#f5f3ef" stroke="#e3ded6"/>
+  <text x="58" y="370" fill="#6b747f" font-size="10" font-family="monospace" letter-spacing="1">infra/ · 6 文件 · 基础设施</text>
+  <text x="58" y="392" fill="#1d2126" font-size="12" font-weight="700">JsonUtil（7 步修复）· @DistributeLock（AOP）· SnowflakeId</text>
+  <text x="58" y="410" fill="#98a1ac" font-size="10">被所有层复用，自己不依赖任何业务包</text>
+
+  <!-- 依赖箭头 -->
+  <line x1="230" y1="106" x2="230" y2="118" stroke="#6b747f" stroke-width="1.3" marker-end="url(#b1)"/>
+  <line x1="620" y1="106" x2="620" y2="118" stroke="#6b747f" stroke-width="1.3" marker-end="url(#b1)"/>
+  <line x1="430" y1="214" x2="430" y2="232" stroke="#6b747f" stroke-width="1.3" marker-end="url(#b1)"/>
+  <line x1="430" y1="328" x2="430" y2="346" stroke="#6b747f" stroke-width="1.3" marker-end="url(#b1)"/>
+
+  <!-- 禁止反向 -->
+  <path d="M620,214 L620,232" stroke="#c8602f" stroke-width="1.3" stroke-dasharray="4,3"/>
+  <line x1="608" y1="220" x2="628" y2="240" stroke="#c8602f" stroke-width="1.8"/>
+  <line x1="628" y1="220" x2="608" y2="240" stroke="#c8602f" stroke-width="1.8"/>
+  <text x="640" y="234" fill="#c8602f" font-size="9.5">rag 不依赖 chat</text>
+
+  <!-- 底部说明 -->
+  <rect x="40" y="436" width="780" height="66" rx="9" fill="#eef7f2" stroke="#c9e6d9"/>
+  <text x="58" y="458" fill="#2f7d5d" font-size="11" font-weight="700">依赖方向是单向的：chat → ai / rag → infra</text>
+  <text x="58" y="478" fill="#3d454e" font-size="10.5">rag 包里的类可以脱离 chat 独立使用（比如单测里直接 new 一个 Retriever 传入 query）</text>
+  <text x="58" y="494" fill="#98a1ac" font-size="9.5">验证方法：删掉 chat 包，rag 包应该还能编译通过</text>
+</svg>
+</div>
+<figcaption><b>图 1-1</b> · 五层。<b>chat 是唯一知道全流程的层</b>，rag / document 都只提供能力。这个分工让"换一个编排方式"不需要动检索代码。</figcaption>
+</figure>
+
+<div class="callout g">
+  <span class="t">为什么 document 层文件最多（52 个）</span>
+  <p>因为"把各种格式的文档切成可检索的块"这件事，比想象中琐碎得多：</p>
+  <ul style="margin:6px 0 0">
+    <li><b>5 种切片策略</b>各一个类，加一个工厂</li>
+    <li><b>格式转换</b>：PDF/Word/Excel/MD 各自处理</li>
+    <li><b>文件类型检测</b>：魔数判断，不信扩展名</li>
+    <li><b>事件与补偿</b>：两个 Event、一个 Job</li>
+    <li><b>状态机</b>：上传→转换→切片→向量化，每步都有状态</li>
+  </ul>
+</div>
+
+<h2><span class="idx">02</span>决策一：rag 层只做能力，不做编排</h2>
+
+<p>这是最容易被破坏、但最重要的一条边界。</p>
+
+<table>
+  <tr><th>rag 层该做的</th><th>rag 层不该做的</th></tr>
+  <tr><td>接收一个 query，返回检索结果</td><td>决定要不要调 LLM</td></tr>
+  <tr><td>内部完成改写/路由/检索/重排</td><td>管理会话状态</td></tr>
+  <tr><td>推送进度事件（通过回调）</td><td>直接写 SSE 响应</td></tr>
+</table>
+
+<p>实际代码里，rag 层的类都是<strong>无状态的纯能力</strong>：</p>
+
+<pre><code><span class="cap">能力 vs 编排的边界</span><span class="cmt">// rag 层：实现框架接口，只关心"给我 query，还你结果"</span>
+<span class="kw">public class</span> <span class="fn">KnowEngineElasticsearchContentRetriever</span>
+        <span class="kw">implements</span> ContentRetriever {          <span class="cmt">// LangChain4j 的扩展点</span>
+
+    <span class="ann">@Override</span>
+    <span class="kw">public</span> List&lt;Content&gt; <span class="fn">retrieve</span>(Query query) {
+        <span class="cmt">// 只做检索 + 父分段回溯，不关心谁调用、用来干什么</span>
+    }
+}
+
+<span class="cmt">// chat 层：编排，决定什么时候调用、调用哪一个</span>
+<span class="kw">public class</span> <span class="fn">ChatApplicationService</span> {
+    <span class="kw">public</span> Flux&lt;String&gt; <span class="fn">doChat</span>(ChatParam param) {
+        <span class="cmt">// 组装管道、控制进度推送、处理 SSE 输出</span>
+    }
+}</code></pre>
+
+<div class="callout">
+  <span class="t">这条边界的实际收益</span>
+  <p>写单元测试时，可以直接 new 一个 Retriever，构造一个假 Query，验证检索逻辑——<b>不需要启动 Spring、不需要连 LLM、不需要准备会话</b>。</p>
+  <p>如果没有这条边界，测试一个检索器要连带起半个应用。</p>
+</div>
+
+<h2><span class="idx">03</span>决策二：进度感知用装饰器</h2>
+
+<p>RAG 管道要往前端推"当前进行到哪一步"。最直觉的做法是在每个检索器里加一句推送代码——但那样会污染所有检索器。</p>
+
+<p>这里的做法是<strong>装饰器模式</strong>：</p>
+
+<figure>
+<div class="fig-h"><span class="ft">装饰器包装：原类不知道进度存在</span><span class="fk">FIG-02</span></div>
+<div class="fig-b">
+<svg viewBox="0 0 840 320" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,PingFang SC,sans-serif">
+  <defs>
+    <marker id="b2" markerWidth="7.5" markerHeight="7.5" refX="6" refY="3.75" orient="auto">
+      <path d="M0,1 L6,3.75 L0,6.5 Z" fill="#6b747f"/>
+    </marker>
+  </defs>
+
+  <!-- 编排层 -->
+  <rect x="30" y="20" width="780" height="52" rx="8" fill="#eef4fb" stroke="#cfe0f2"/>
+  <text x="48" y="42" fill="#2c6bb0" font-size="10.5" font-family="monospace">chat/service/ChatApplicationService</text>
+  <text x="48" y="60" fill="#3d454e" font-size="10.5">组装管道时用装饰器包一层，然后交给 Flux.create() 桥接 SSE</text>
+
+  <line x1="420" y1="72" x2="420" y2="92" stroke="#6b747f" stroke-width="1.3" marker-end="url(#b2)"/>
+
+  <!-- 装饰器 -->
+  <rect x="250" y="96" width="340" height="60" rx="8" fill="#f4f0fb" stroke="#ddd2f2" stroke-width="1.4"/>
+  <text x="420" y="118" fill="#6f4fa8" font-size="11.5" text-anchor="middle" font-weight="700">ProgressAwareContentRetriever</text>
+  <text x="420" y="134" fill="#6b747f" font-size="9.5" text-anchor="middle">实现同一个 ContentRetriever 接口</text>
+  <text x="420" y="148" fill="#98a1ac" font-size="9" text-anchor="middle">前后加进度回调，中间委托给被包装者</text>
+
+  <!-- 被包装 -->
+  <line x1="420" y1="156" x2="420" y2="176" stroke="#6b747f" stroke-width="1.3" marker-end="url(#b2)"/>
+
+  <rect x="250" y="180" width="340" height="52" rx="8" fill="#eef7f2" stroke="#c9e6d9"/>
+  <text x="420" y="202" fill="#2f7d5d" font-size="11.5" text-anchor="middle" font-weight="700">KnowEngineElasticsearchContentRetriever</text>
+  <text x="420" y="219" fill="#6b747f" font-size="9.5" text-anchor="middle">纯检索逻辑，<tspan fill="#2f7d5d" font-weight="600">完全不知道进度机制的存在</tspan></text>
+
+  <!-- 侧注 -->
+  <rect x="30" y="252" width="380" height="54" rx="7" fill="#eef7f2" stroke="#c9e6d9"/>
+  <text x="46" y="272" fill="#2f7d5d" font-size="10.5" font-weight="700">收益</text>
+  <text x="46" y="290" fill="#3d454e" font-size="10">检索器可独立测试，进度逻辑可单独开关</text>
+
+  <rect x="424" y="252" width="386" height="54" rx="7" fill="#fdf6e8" stroke="#ecdcb8"/>
+  <text x="440" y="272" fill="#b07a14" font-size="10.5" font-weight="700">代价</text>
+  <text x="440" y="290" fill="#3d454e" font-size="10">多一层间接，调试时要注意看两层</text>
+</svg>
+</div>
+<figcaption><b>图 1-2</b> · 装饰器模式。<b>进度感知是横切关注点</b>，不该塞进业务类。同一套思路用在 <code>ProgressAwareContentAggregator</code> 上。</figcaption>
+</figure>
+
+<p>实际组装的代码大致是这样：</p>
+
+<pre><code><span class="cap">管道组装（简化）</span><span class="cmt">// 原始检索器 → 包一层进度感知 → 交给聚合器</span>
+ContentRetriever baseRetriever = <span class="kw">new</span> <span class="fn">KnowEngineElasticsearchContentRetriever</span>(...);
+
+ContentRetriever progressRetriever =
+        <span class="kw">new</span> <span class="fn">ProgressAwareContentRetriever</span>(baseRetriever, progressSink);
+
+ContentAggregator aggregator =
+        <span class="kw">new</span> <span class="fn">ProgressAwareContentAggregator</span>(
+                <span class="kw">new</span> <span class="fn">KnowEngineHybridContentAggregator</span>(
+                        <span class="kw">new</span> <span class="fn">KnowEngineReRankingContentAggregator</span>(...)),
+                progressSink);</code></pre>
+
+<div class="callout w">
+  <span class="t">注意聚合器是三层嵌套</span>
+  <p>最内层做重排，中间层做"结构化透传"分流，最外层做进度推送。<b>每层只关心一件事</b>，这是责任链的典型用法。</p>
+  <p>读代码时如果搞不清某个逻辑在哪层，就按"内→外"顺序逐个排除。</p>
+</div>
+
+<h2><span class="idx">04</span>决策三：文档处理走事件</h2>
+
+<p>入库链路有三个阶段：转换 → 切片 → 向量化。最直觉的写法是在 Controller 里顺序调用三个 Service。</p>
+
+<p>这里的做法是<strong>每个阶段完成后发事件，下一阶段监听事件自动触发</strong>：</p>
+
+<figure>
+<div class="fig-h"><span class="ft">事件驱动的入库链</span><span class="fk">FIG-03</span></div>
+<div class="fig-b">
+<svg viewBox="0 0 840 300" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,PingFang SC,sans-serif">
+  <defs>
+    <marker id="b3" markerWidth="7.5" markerHeight="7.5" refX="6" refY="3.75" orient="auto">
+      <path d="M0,1 L6,3.75 L0,6.5 Z" fill="#b07a14"/>
+    </marker>
+    <marker id="b3r" markerWidth="7.5" markerHeight="7.5" refX="6" refY="3.75" orient="auto">
+      <path d="M0,1 L6,3.75 L0,6.5 Z" fill="#c8602f"/>
+    </marker>
+  </defs>
+
+  <!-- Controller -->
+  <rect x="30" y="24" width="170" height="46" rx="7" fill="#f5f3ef" stroke="#e3ded6"/>
+  <text x="115" y="43" fill="#3d454e" font-size="10.5" text-anchor="middle" font-weight="700">Controller</text>
+  <text x="115" y="58" fill="#98a1ac" font-size="9" text-anchor="middle">只发事件，不写业务</text>
+
+  <line x1="200" y1="47" x2="228" y2="47" stroke="#b07a14" stroke-width="1.3" marker-end="url(#b3)"/>
+
+  <!-- 转换 -->
+  <rect x="232" y="24" width="160" height="46" rx="7" fill="#fdf6e8" stroke="#ecdcb8"/>
+  <text x="312" y="43" fill="#b07a14" font-size="10.5" text-anchor="middle" font-weight="700">① 格式转换</text>
+  <text x="312" y="58" fill="#98a1ac" font-size="9" text-anchor="middle">发 ConvertedEvent</text>
+
+  <line x1="392" y1="47" x2="420" y2="47" stroke="#b07a14" stroke-width="1.3" marker-end="url(#b3)"/>
+
+  <rect x="424" y="24" width="160" height="46" rx="7" fill="#fdf6e8" stroke="#ecdcb8"/>
+  <text x="504" y="43" fill="#b07a14" font-size="10.5" text-anchor="middle" font-weight="700">② 智能切片</text>
+  <text x="504" y="58" fill="#98a1ac" font-size="9" text-anchor="middle">发 ChunkedEvent</text>
+
+  <line x1="584" y1="47" x2="612" y2="47" stroke="#b07a14" stroke-width="1.3" marker-end="url(#b3)"/>
+
+  <rect x="616" y="24" width="194" height="46" rx="7" fill="#fdf6e8" stroke="#ecdcb8"/>
+  <text x="713" y="43" fill="#b07a14" font-size="10.5" text-anchor="middle" font-weight="700">③ 向量化 + 索引</text>
+  <text x="713" y="58" fill="#98a1ac" font-size="9" text-anchor="middle">写入 ES</text>
+
+  <!-- 监听说明 -->
+  <rect x="30" y="98" width="780" height="72" rx="8" fill="#eef7f2" stroke="#c9e6d9"/>
+  <text x="48" y="118" fill="#2f7d5d" font-size="10.5" font-weight="700">阶段之间用事件解耦</text>
+  <text x="48" y="138" fill="#3d454e" font-size="10.5">监听 ConvertedEvent → 自动触发切片；监听 ChunkedEvent → 自动触发向量化</text>
+  <text x="48" y="158" fill="#6b747f" font-size="10">调用方（Controller / 上传接口 / 定时任务）不需要知道后面有几步</text>
+
+  <!-- 兜底 -->
+  <rect x="30" y="186" width="380" height="86" rx="8" fill="#fdf3ee" stroke="#f0cdbb"/>
+  <text x="48" y="206" fill="#c8602f" font-size="10.5" font-weight="700">事件是异步的 → 可能丢</text>
+  <text x="48" y="226" fill="#3d454e" font-size="10">所以要 XXL-Job 定时扫表：</text>
+  <text x="48" y="244" fill="#6b747f" font-size="10">· 找出状态卡住的任务</text>
+  <text x="48" y="262" fill="#6b747f" font-size="10">· 重新触发对应阶段</text>
+
+  <rect x="424" y="186" width="386" height="86" rx="8" fill="#fdf6e8" stroke="#ecdcb8"/>
+  <text x="442" y="206" fill="#b07a14" font-size="10.5" font-weight="700">并发 → 要防重复处理</text>
+  <text x="442" y="226" fill="#3d454e" font-size="10"><tspan font-family="monospace" fill="#c8602f">@DistributeLock</tspan>(scene="document-split", waitTime=0)</text>
+  <text x="442" y="244" fill="#6b747f" font-size="10">同一文档同时只允许一个线程切片</text>
+  <text x="442" y="262" fill="#6b747f" font-size="10">waitTime=0 → 抢不到锁直接失败，不排队</text>
+</svg>
+</div>
+<figcaption><b>图 1-3</b> · 事件驱动 + 定时兜底 + 分布式锁，三者配合才构成"最终一致"。</figcaption>
+</figure>
+
+<div class="callout">
+  <span class="t">这个组合是标准做法</span>
+  <p><b>事件驱动</b>让 Controller 瘦身、阶段可独立重试；<b>定时兜底</b>兜住事件丢失；<b>分布式锁</b>防止重复处理。</p>
+  <p>三者缺一：只有事件会丢；只有定时任务则延迟高；只有锁则队列积压时互相阻塞。</p>
+</div>
+
+<h2><span class="idx">05</span>本篇小结</h2>
+
+<table>
+  <tr><th>决策</th><th>解决什么</th><th>验证方法</th></tr>
+  <tr>
+    <td><b>rag 只做能力</b></td>
+    <td>检索逻辑可脱离编排独立测试</td>
+    <td>删掉 chat 包，rag 能编译通过</td>
+  </tr>
+  <tr>
+    <td><b>进度用装饰器</b></td>
+    <td>横切关注点不污染业务类</td>
+    <td>把装饰器去掉，检索功能应完全正常</td>
+  </tr>
+  <tr>
+    <td><b>入库走事件</b></td>
+    <td>阶段解耦、可独立重试</td>
+    <td>手动发一个 ConvertedEvent，应自动触发切片</td>
+  </tr>
+</table>
+
+<div class="callout v">
+  <span class="t">如果只记一句话</span>
+  <p><strong>好的分层不是"文件分目录"，而是"改一块不必担心崩另一块"。</strong>这三条边界都在回答：如果我要改 X，会不会意外影响 Y？</p>
+</div>
+
+<footer class="art-foot">
+  <div class="next-prev">
+    <a class="nav-card" href="00-背景.html">
+      <div class="lab">上一篇</div>
+      <div class="ti">00 背景：业务、技术栈与总体架构</div>
+    </a>
+    <a class="nav-card next" href="02-检索.html">
+      <div class="lab">下一篇</div>
+      <div class="ti">02 检索链：从一句话到三段答案</div>
+    </a>
+  </div>
+  <div class="disclaim">
+    本系列基于对企业级知识引擎源码的阅读整理。文中代码均为讲解性质的节选与简化。仅供技术学习参考。
+  </div>
+</footer>
+
+</div>
+</body>
+</html>

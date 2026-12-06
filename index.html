@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>LLM Engineering in Action · 两个真实系统的架构拆解</title>
+<style>
+:root{
+  --bg:#fbfaf8; --panel:#ffffff; --ink:#1d2126; --ink-2:#3d454e; --ink-3:#6b747f; --ink-4:#98a1ac;
+  --line:#e3ded6; --brand:#c8602f; --brand-soft:#fdf3ee;
+  --blue:#2c6bb0; --blue-soft:#eef4fb;
+  --green:#2f7d5d; --green-soft:#eef7f2;
+  --mono:'SF Mono',Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font:16px/1.8 -apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:900px;margin:0 auto;padding:0 28px 100px}
+
+header{padding:72px 0 48px;border-bottom:1px solid var(--line);margin-bottom:52px}
+.tag{
+  display:inline-block;padding:4px 13px;border-radius:99px;
+  background:var(--brand-soft);border:1px solid #f0cdbb;color:var(--brand);
+  font-size:11.5px;font-weight:700;letter-spacing:1px;margin-bottom:20px;
+}
+h1{font-size:36px;line-height:1.3;margin:0 0 16px;font-weight:700;letter-spacing:-.5px}
+h1 .sub{display:block;font-size:16px;font-weight:400;color:var(--ink-3);margin-top:14px;letter-spacing:0;line-height:1.75}
+.intro{font-size:15.5px;color:var(--ink-2);max-width:700px;margin:0}
+.intro strong{color:var(--ink)}
+
+.grid{display:grid;gap:22px;margin-bottom:56px}
+
+.card{
+  display:block;text-decoration:none;color:inherit;
+  background:var(--panel);border:1px solid var(--line);border-radius:14px;
+  padding:28px 30px;transition:.18s;position:relative;overflow:hidden;
+}
+.card:hover{border-color:#cfc7bb;box-shadow:0 6px 24px rgba(29,33,38,.07);transform:translateY(-2px)}
+.card::before{
+  content:'';position:absolute;left:0;top:0;bottom:0;width:3px;
+}
+.card.travel::before{background:var(--blue)}
+.card.engine::before{background:var(--green)}
+
+.card-head{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:10px}
+.card-num{font-family:var(--mono);font-size:12px;color:var(--ink-4);letter-spacing:1px}
+.card h2{font-size:21px;margin:0;font-weight:700;letter-spacing:-.2px}
+.card.travel h2{color:var(--blue)}
+.card.engine h2{color:var(--green)}
+
+.card-tagline{font-size:14px;color:var(--ink-3);margin:0 0 18px;line-height:1.7}
+
+.card-stats{display:flex;gap:22px;flex-wrap:wrap;font-size:12.5px;color:var(--ink-4);margin-bottom:16px}
+.card-stats b{color:var(--ink-2);font-weight:700;font-family:var(--mono)}
+
+.card-chapters{
+  font-size:13px;color:var(--ink-3);line-height:2;margin:0;
+  padding-top:16px;border-top:1px dashed var(--line);
+}
+.card-chapters b{color:var(--ink-2);font-weight:600}
+.card-chapters .sep{color:var(--ink-4);margin:0 6px}
+
+.enter{
+  display:inline-block;margin-top:18px;font-size:13.5px;font-weight:700;
+  color:var(--brand);
+}
+.card.travel .enter{color:var(--blue)}
+.card.engine .enter{color:var(--green)}
+
+section.how{
+  background:var(--panel);border:1px solid var(--line);border-radius:12px;
+  padding:26px 30px;margin-bottom:36px;
+}
+section.how h3{margin:0 0 14px;font-size:16px;font-weight:700}
+section.how ul{margin:0;padding-left:22px}
+section.how li{margin:8px 0;font-size:14px;color:var(--ink-2)}
+section.how li b{color:var(--ink)}
+
+.note{
+  background:var(--brand-soft);border-left:3px solid var(--brand);
+  padding:18px 22px;border-radius:0 10px 10px 0;font-size:13.5px;color:var(--ink-2);
+  line-height:1.75;
+}
+.note .t{display:block;font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:var(--brand);font-weight:700;margin-bottom:7px}
+.note p{margin:6px 0}.note p:first-of-type{margin-top:0}.note p:last-child{margin-bottom:0}
+
+footer{margin-top:64px;padding-top:26px;border-top:1px solid var(--line);font-size:12.5px;color:var(--ink-4);line-height:1.8}
+
+@media print{
+  .card:hover{transform:none;box-shadow:none}
+  body{background:#fff}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="tag">技术架构笔记</div>
+  <h1>两个真实 AI 系统的拆解
+    <span class="sub">不问"AI 能做什么"，问"怎么让它在大规模业务里稳定工作"</span>
+  </h1>
+  <p class="intro">
+    这里有两份笔记，拆解两套已落地的企业级 AI 应用：一套<strong>多 Agent 协作的差旅助手</strong>，一套<strong>三源检索的知识引擎</strong>。
+    每份都按<strong>业务背景 → 架构 → 流程 → 关键设计 → 总结</strong>组织，配手绘图和少量精华代码。
+  </p>
+</header>
+
+<div class="grid">
+
+  <a class="card travel" href="travel-agent/00-总览.html">
+    <div class="card-head">
+      <span class="card-num">SERIES 01</span>
+      <h2>差旅 Agent</h2>
+    </div>
+    <p class="card-tagline">
+      多 Agent 协作的企业级差旅系统。用户说一句话，系统完成申请 → 审批 → 规划 → 比价 → 预定 → 报销全流程。
+    </p>
+    <div class="card-stats">
+      <span><b>208</b> 个文件 / <b>29,880</b> 行</span>
+      <span><b>6</b> 篇</span>
+      <span><b>17</b> 张图</span>
+    </div>
+    <p class="card-chapters">
+      <b>00</b> 业务背景与总体架构<span class="sep">·</span>
+      <b>01</b> 架构分层<span class="sep">·</span>
+      <b>02</b> ReAct 与意图路由<span class="sep">·</span>
+      <b>03</b> 请求时序<span class="sep">·</span>
+      <b>04</b> 方法论<span class="sep">·</span>
+      <b>05</b> 总结
+    </p>
+    <span class="enter">进入系列 →</span>
+  </a>
+
+  <a class="card engine" href="know-engine/00-背景.html">
+    <div class="card-head">
+      <span class="card-num">SERIES 02</span>
+      <h2>知识引擎</h2>
+    </div>
+    <p class="card-tagline">
+      汽车行业的企业级 RAG 知识库。不只查文档，还能用 LLM 生成 SQL 查业务数据、生成 Cypher 查实体关系。
+    </p>
+    <div class="card-stats">
+      <span><b>192</b> 个文件 / <b>20,534</b> 行</span>
+      <span><b>6</b> 篇</span>
+      <span><b>17</b> 张图</span>
+    </div>
+    <p class="card-chapters">
+      <b>00</b> 业务背景与总体架构<span class="sep">·</span>
+      <b>01</b> 架构分层<span class="sep">·</span>
+      <b>02</b> 检索链<span class="sep">·</span>
+      <b>03</b> 入库链<span class="sep">·</span>
+      <b>04</b> 关键设计<span class="sep">·</span>
+      <b>05</b> 总结
+    </p>
+    <span class="enter">进入系列 →</span>
+  </a>
+
+</div>
+
+<section class="how">
+  <h3>怎么读</h3>
+  <ul>
+    <li><b>时间有限</b>：直接看每篇的第 1 节（讲"解决什么问题"），和最后的"本篇小结"。</li>
+    <li><b>想了解架构</b>：从 00 篇的总体架构图入手，再跳到 04 篇看关键设计。</li>
+    <li><b>要做类似系统</b>：直接看两篇 05 篇的"复刻路径"，里面有按周拆分的实施顺序和验收标准。</li>
+    <li><b>图要单独用</b>：所有图都是内联 SVG，浏览器打印成 PDF，或右键复制 SVG 源码贴进 PPT。</li>
+  </ul>
+</section>
+
+<div class="note">
+  <span class="t">说明</span>
+  <p>这两份笔记基于对真实项目源码的阅读整理。文中代码均为<strong>讲解性质的节选与简化</strong>，不代表完整实现；涉及的原始项目声明为非开源，因此本文档只讨论架构思路，不提供可运行代码。</p>
+  <p>图与文字如用于分享，请保留各篇末尾的说明，并注意控制传播范围。</p>
+</div>
+
+<footer>
+  LLM Engineering in Action · 两个系列共 12 篇、34 张手绘图<br>
+  纯静态页面，无构建步骤，无外部依赖。直接用浏览器打开即可阅读。
+</footer>
+
+</div>
+</body>
+</html>

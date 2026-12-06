@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>01 · 架构分层 | 差旅 Agent 架构拆解</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav class="series-nav"><div class="inner">
+  <span class="brand">差旅 Agent</span>
+  <a href="00-总览.html">00 背景</a>
+  <a href="01-架构.html" class="cur">01 架构</a>
+  <a href="02-流程.html">02 流程</a>
+  <a href="03-时序.html">03 时序</a>
+  <a href="04-方法论.html">04 方法论</a>
+  <a href="05-总结.html">05 总结</a>
+</div></nav>
+
+<div class="wrap">
+
+<header class="art-head">
+  <div class="chapno">PART 01 · 架构分层</div>
+  <h1>为什么 Agent 层要占 54% 的代码
+    <span class="sub">三条边界决策，决定了这套系统能否被长期维护</span>
+  </h1>
+  <div class="art-meta">
+    <span>关键词：<b>单向依赖 · 子 Agent 即 Tool · 上下文注入</b></span>
+    <span>图：<b>3 张</b></span>
+  </div>
+</header>
+
+<div class="lede">
+  <span class="tag">这一篇讲什么</span>
+  <p>架构设计的价值往往体现在"以后改起来费不费劲"，而不是"现在能不能跑"。</p>
+  <p>这一篇拆三个决策：<strong>业务层与 Agent 层为什么必须硬隔离、子 Agent 为什么要伪装成 Tool、身份信息为什么不能让 LLM 填</strong>。每个决策都配一张图和"怎么验证你做对了"。</p>
+</div>
+
+<h2><span class="idx">01</span>决策一：把 Agent 层和业务层彻底切开</h2>
+
+<h3>做了什么</h3>
+
+<p>项目里 <code>business</code> 包和 <code>agent</code> 包之间的依赖是<strong>严格单向</strong>的：</p>
+
+<ul>
+  <li><code>business</code> 包里<strong>没有任何一行代码知道 "Agent" 存在</strong></li>
+  <li><code>agent</code> 包只能通过 <code>*Tools</code> 类访问业务能力，<strong>不能直接调 Mapper</strong></li>
+</ul>
+
+<figure>
+<div class="fig-h"><span class="ft">单向依赖与访问路径</span><span class="fk">FIG-01</span></div>
+<div class="fig-b">
+<svg viewBox="0 0 800 400" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,PingFang SC,sans-serif">
+  <defs>
+    <marker id="b1" markerWidth="8" markerHeight="8" refX="6.5" refY="4" orient="auto">
+      <path d="M0,1 L6.5,4 L0,7 Z" fill="#2c6bb0"/>
+    </marker>
+    <marker id="b1r" markerWidth="8" markerHeight="8" refX="6.5" refY="4" orient="auto">
+      <path d="M0,1 L6.5,4 L0,7 Z" fill="#c8602f"/>
+    </marker>
+  </defs>
+
+  <!-- agent 包 -->
+  <rect x="40" y="30" width="320" height="130" rx="10" fill="#eef7f2" stroke="#c9e6d9"/>
+  <text x="56" y="52" fill="#2f7d5d" font-size="10.5" font-family="monospace" letter-spacing="1">agent 包</text>
+
+  <rect x="56" y="64" width="136" height="34" rx="6" fill="#fff" stroke="#c9e6d9"/>
+  <text x="124" y="86" fill="#3d454e" font-size="12" text-anchor="middle">MasterAgent</text>
+  <rect x="204" y="64" width="140" height="34" rx="6" fill="#fff" stroke="#c9e6d9"/>
+  <text x="274" y="86" fill="#3d454e" font-size="12" text-anchor="middle">子 Agent ×9</text>
+
+  <rect x="56" y="108" width="288" height="34" rx="6" fill="#fdf6e8" stroke="#ecdcb8"/>
+  <text x="200" y="130" fill="#b07a14" font-size="12" text-anchor="middle" font-weight="600">*Tools（唯一的出入口）</text>
+
+  <!-- business 包 -->
+  <rect x="440" y="30" width="320" height="130" rx="10" fill="#fdf6e8" stroke="#ecdcb8"/>
+  <text x="456" y="52" fill="#b07a14" font-size="10.5" font-family="monospace" letter-spacing="1">business 包</text>
+
+  <rect x="456" y="64" width="136" height="34" rx="6" fill="#fff" stroke="#ecdcb8"/>
+  <text x="524" y="86" fill="#3d454e" font-size="12" text-anchor="middle">*Service</text>
+  <rect x="604" y="64" width="140" height="34" rx="6" fill="#fff" stroke="#ecdcb8"/>
+  <text x="674" y="86" fill="#3d454e" font-size="12" text-anchor="middle">*Mapper</text>
+  <rect x="456" y="108" width="288" height="34" rx="6" fill="#fff" stroke="#ecdcb8"/>
+  <text x="600" y="130" fill="#6b747f" font-size="12" text-anchor="middle">Entity · Repo（纯领域模型）</text>
+
+  <!-- 允许的调用 -->
+  <path d="M348,125 L436,125" stroke="#2c6bb0" stroke-width="1.8" marker-end="url(#b1)"/>
+  <text x="392" y="116" fill="#2c6bb0" font-size="11" text-anchor="middle" font-weight="600">✅ 允许</text>
+
+  <!-- 禁止的调用 -->
+  <path d="M348,80 L436,80" stroke="#c8602f" stroke-width="1.5" stroke-dasharray="5,4"/>
+  <line x1="380" y1="72" x2="396" y2="88" stroke="#c8602f" stroke-width="2"/>
+  <line x1="396" y1="72" x2="380" y2="88" stroke="#c8602f" stroke-width="2"/>
+  <text x="392" y="66" fill="#c8602f" font-size="11" text-anchor="middle" font-weight="600">❌ 禁止直连 Service</text>
+
+  <!-- 说明 -->
+  <rect x="40" y="190" width="720" height="86" rx="10" fill="#f5f3ef" stroke="#e3ded6"/>
+  <text x="60" y="214" fill="#1d2126" font-size="13" font-weight="700">Tool 的典型形态</text>
+  <text x="60" y="236" fill="#3d454e" font-size="12">一个 Tool 类对应一组相关动作，每个方法加 @Tool(description=...)。description 是写给 LLM 看的 API 文档。</text>
+  <text x="60" y="258" fill="#6b747f" font-size="12">Tool 内部只做三件事：取上下文 → 调 Service → 序列化返回。不写业务逻辑，不写 SQL。</text>
+
+  <!-- 反向验证 -->
+  <rect x="40" y="300" width="720" height="76" rx="10" fill="#eef7f2" stroke="#c9e6d9"/>
+  <text x="60" y="324" fill="#2f7d5d" font-size="13" font-weight="700">怎么验证你做对了</text>
+  <text x="60" y="346" fill="#3d454e" font-size="12">反向验证：把整个 agent 包删掉，看 business 包能否独立编译通过。</text>
+  <text x="60" y="366" fill="#6b747f" font-size="12">能通过 → 边界干净；报 import 错误 → 有反向依赖泄漏。</text>
+</svg>
+</div>
+<figcaption><b>图 1-1</b> · 依赖单向。<b>Tools 是唯一的出入口</b>，它既是 LLM 的能力边界，也是权限边界。</figcaption>
+</figure>
+
+<h3>为什么这样做</h3>
+
+<p>这条边界带来四个直接收益：</p>
+
+<table>
+  <tr><th>收益</th><th>具体意义</th></tr>
+  <tr>
+    <td><b>业务层可独立测试</b></td>
+    <td>不启动 LLM、不消耗 token，就能跑完整的订单/审批流程测试。CI 里跑得快、成本为零。</td>
+  </tr>
+  <tr>
+    <td><b>Agent 框架可替换</b></td>
+    <td>从 AgentScope 换成 LangChain4j 或 Spring AI，业务层一行不用改。</td>
+  </tr>
+  <tr>
+    <td><b>权限边界清晰</b></td>
+    <td>Agent 永远无法绕过硬编码的校验逻辑（比如"只有审批通过才能预订"），因为它只能走 Service。</td>
+  </tr>
+  <tr>
+    <td><b>描述与实现分离</b></td>
+    <td>Tool 的 <code>description</code> 是给 LLM 的"说明书"，改措辞优化路由不影响业务逻辑。</td>
+  </tr>
+</table>
+
+<h3>精华代码：一个 Tool 长什么样</h3>
+
+<pre><code><span class="cap">TravelOrderReadTools.java</span><span class="kw">@Component</span>
+<span class="kw">public class</span> <span class="fn">TravelOrderReadTools</span> {
+
+    <span class="cmt">// 注入业务 Service，而不是直接操作 Mapper</span>
+    <span class="ann">@Autowired</span> <span class="kw">private</span> TravelOrderService orderService;
+
+    <span class="ann">@Tool</span>(description = <span class="str">"查询用户当前有效的差旅单列表"</span>)
+    <span class="kw">public</span> String <span class="fn">queryTravelOrders</span>(
+            <span class="cmt">// 这个参数 LLM 完全看不见，由框架自动注入（见本篇第 3 节）</span>
+            AgentSessionContext sessionCtx) {
+
+        List&lt;TravelOrder&gt; list =
+                orderService.listActive(sessionCtx.getUserId());
+
+        <span class="kw">return</span> JSON.toJSONString(list);   <span class="cmt">// 序列化后交给 LLM</span>
+    }
+}</code></pre>
+
+<div class="callout">
+  <span class="t">注意这个方法的"短"</span>
+  <p>整个方法只有三行：取上下文、调 Service、序列化。<strong>Tool 不该有业务逻辑</strong>——一旦在 Tool 里写了 if-else，这段逻辑就无法被业务层单测覆盖，也无法被别的地方复用。</p>
+</div>
+
+<h2><span class="idx">02</span>决策二：把子 Agent 伪装成 Tool</h2>
+
+<h3>做了什么</h3>
+
+<p>这是整个架构里最巧妙的一处。<strong>9 个子 Agent 不是被"调用"的，而是被"注册成工具"的。</strong></p>
+
+<p>Master 的 Toolkit 里装的不是"函数"，而是"完整的 Agent"。Master 的 LLM 在选工具时，<strong>根本不知道也不关心</strong>这是一个普通函数还是一个会独立思考的子 Agent。</p>
+
+<figure>
+<div class="fig-h"><span class="ft">子 Agent 即 Tool 的拓扑</span><span class="fk">FIG-02</span></div>
+<div class="fig-b">
+<svg viewBox="0 0 820 420" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,PingFang SC,sans-serif">
+  <defs>
+    <marker id="b2" markerWidth="8" markerHeight="8" refX="6.5" refY="4" orient="auto">
+      <path d="M0,1 L6.5,4 L0,7 Z" fill="#2f7d5d"/>
+    </marker>
+  </defs>
+
+  <!-- Master -->
+  <rect x="290" y="20" width="240" height="72" rx="12" fill="#eef7f2" stroke="#c9e6d9"/>
+  <text x="410" y="46" fill="#2f7d5d" font-size="14" text-anchor="middle" font-weight="700">MasterAgent</text>
+  <text x="410" y="64" fill="#6b747f" font-size="11" text-anchor="middle" font-family="monospace">ReAct 循环 · maxIters=15</text>
+  <text x="410" y="80" fill="#6b747f" font-size="11" text-anchor="middle" font-family="monospace">Toolkit 里装着 9 个子 Agent</text>
+
+  <!-- 分叉 -->
+  <line x1="410" y1="92" x2="410" y2="118" stroke="#2f7d5d" stroke-width="1.6"/>
+  <line x1="90" y1="118" x2="730" y2="118" stroke="#2f7d5d" stroke-width="1.6"/>
+  <text x="410" y="112" fill="#2f7d5d" font-size="10.5" text-anchor="middle" font-family="monospace">LLM 通过「选工具」来路由，而不是 if-else</text>
+
+  <!-- 子Agent -->
+  <g font-size="11">
+    <line x1="90" y1="118" x2="90" y2="142" stroke="#2f7d5d" stroke-width="1.3" marker-end="url(#b2)"/>
+    <rect x="28" y="146" width="124" height="66" rx="7" fill="#fff" stroke="#c9e6d9"/>
+    <text x="90" y="166" fill="#2f7d5d" text-anchor="middle" font-weight="700">itinerary</text>
+    <text x="90" y="180" fill="#2f7d5d" text-anchor="middle" font-weight="700">_manage</text>
+    <text x="90" y="198" fill="#6b747f" text-anchor="middle" font-size="9.5">申请/审批/改/取消</text>
+
+    <line x1="248" y1="118" x2="248" y2="142" stroke="#2f7d5d" stroke-width="1.3" marker-end="url(#b2)"/>
+    <rect x="186" y="146" width="124" height="66" rx="7" fill="#fff" stroke="#c9e6d9"/>
+    <text x="248" y="168" fill="#2f7d5d" text-anchor="middle" font-weight="700">itinerary_plan</text>
+    <text x="248" y="198" fill="#6b747f" text-anchor="middle" font-size="9.5">规划/比价</text>
+
+    <line x1="406" y1="118" x2="406" y2="142" stroke="#2f7d5d" stroke-width="1.3" marker-end="url(#b2)"/>
+    <rect x="344" y="146" width="124" height="66" rx="7" fill="#fff" stroke="#c9e6d9"/>
+    <text x="406" y="168" fill="#2f7d5d" text-anchor="middle" font-weight="700">info_agent</text>
+    <text x="406" y="198" fill="#6b747f" text-anchor="middle" font-size="9.5">政策/景点/签证</text>
+
+    <line x1="564" y1="118" x2="564" y2="142" stroke="#2f7d5d" stroke-width="1.3" marker-end="url(#b2)"/>
+    <rect x="502" y="146" width="124" height="66" rx="7" fill="#fff" stroke="#c9e6d9"/>
+    <text x="564" y="168" fill="#2f7d5d" text-anchor="middle" font-weight="700">booking_agent</text>
+    <text x="564" y="198" fill="#6b747f" text-anchor="middle" font-size="9.5">出票/订房/取消</text>
+
+    <line x1="722" y1="118" x2="722" y2="142" stroke="#2f7d5d" stroke-width="1.3" marker-end="url(#b2)"/>
+    <rect x="660" y="146" width="124" height="66" rx="7" fill="#fff" stroke="#c9e6d9"/>
+    <text x="722" y="168" fill="#2f7d5d" text-anchor="middle" font-weight="700">reimbursement</text>
+    <text x="722" y="198" fill="#6b747f" text-anchor="middle" font-size="9.5">报销</text>
+  </g>
+
+  <!-- 下方：注册方式 -->
+  <rect x="40" y="244" width="740" height="64" rx="9" fill="#fdf3ee" stroke="#f0cdbb"/>
+  <text x="58" y="266" fill="#c8602f" font-size="12.5" font-weight="700">注册方式（关键）</text>
+  <text x="58" y="288" fill="#3d454e" font-size="12" font-family="monospace">toolkit.registration().subAgent(provider, SubAgentConfig.toolName("itinerary_plan_agent")</text>
+  <text x="58" y="302" fill="#6b747f" font-size="11.5" font-family="monospace">        .description("调用 ItineraryPlanAgent 处理审批通过后的行程规划…"))</text>
+
+  <!-- 说明 -->
+  <rect x="40" y="326" width="360" height="76" rx="9" fill="#eef7f2" stroke="#c9e6d9"/>
+  <text x="58" y="348" fill="#2f7d5d" font-size="12.5" font-weight="700">收益</text>
+  <text x="58" y="368" fill="#3d454e" font-size="11.5">省掉整张路由表、状态机、分发逻辑</text>
+  <text x="58" y="386" fill="#6b747f" font-size="11.5">Master 的 ReAct 循环本身就是调度器</text>
+
+  <rect x="420" y="326" width="360" height="76" rx="9" fill="#fdf6e8" stroke="#ecdcb8"/>
+  <text x="438" y="348" fill="#b07a14" font-size="12.5" font-weight="700">代价（这是薄弱点）</text>
+  <text x="438" y="368" fill="#3d454e" font-size="11.5">路由质量全看 description 怎么写</text>
+  <text x="438" y="386" fill="#6b747f" font-size="11.5">路由逻辑从代码搬到了自然语言</text>
+</svg>
+</div>
+<figcaption><b>图 1-2</b> · 子 Agent 注册成 <code>subAgent</code> 类型的工具。<b>收益是消灭了一整类编排代码，代价是把路由质量交给了描述文字。</b></figcaption>
+</figure>
+
+<h3>精华代码：注册与移除</h3>
+
+<pre><code><span class="cap">MasterAgent.java</span><span class="cmt">// 用 Supplier 延迟创建，确保在正确的会话上下文下构建子 Agent</span>
+Supplier&lt;ReActAgent&gt; planAgentProvider = AgentSessionContextHolder.bind(
+        () -&gt; context.getBean(<span class="str">"itineraryPlanAgent"</span>, ReActAgent.<span class="kw">class</span>));
+
+toolkit.registration()
+        .subAgent((SubAgentProvider&lt;ReActAgent&gt;) planAgentProvider::get,
+                SubAgentConfig.builder()
+                        .toolName(<span class="str">"itinerary_plan_agent"</span>)
+                        <span class="cmt">// 这段文字 = LLM 的路由依据，写法直接决定路由准确率</span>
+                        .description(<span class="str">"调用 ItineraryPlanAgent 处理审批通过后的行程规划、"</span>
+                                   + <span class="str">"交通/酒店搜索比价与预订。参数：message（任务描述），"</span>
+                                   + <span class="str">"可选 session_id（继续会话）。"</span>)
+                        .forwardEvents(<span class="kw">false</span>)   <span class="cmt">// 子 Agent 事件不冒泡，避免 SSE 噪音</span>
+                        .build())
+        .apply();</code></pre>
+
+<h4>更有意思的是这一段：主动移除工具</h4>
+
+<pre><code><span class="cmt">// 挂了 PlanNotebook 之后，立刻把 5 个计划管理工具摘掉</span>
+<span class="kw">if</span> (planNotebook != <span class="kw">null</span>) {
+    List.of(<span class="str">"create_plan"</span>, <span class="str">"update_plan_info"</span>, <span class="str">"revise_current_plan"</span>,
+            <span class="str">"recover_historical_plan"</span>, <span class="str">"view_historical_plans"</span>)
+            .forEach(agent.getToolkit()::removeTool);
+}</code></pre>
+
+<div class="callout w">
+  <span class="t">为什么要把工具摘掉</span>
+  <p>系统用了固定计划模板（<code>FixedMultiIntentPlanHint</code>）——计划是预定义的，<b>就不该让 LLM 自己创建、修改、恢复计划</b>。</p>
+  <p>否则会出现「用户已经确认了 A 方案，LLM 又自作主张创建一个 B 计划」的失控情况。<strong>只保留"执行"能力，砍掉"编辑"能力。</strong></p>
+  <p>这是一条可复用的原则：<em>给 LLM 的能力越多，失控面越大。能删的工具就删掉，不要指望 prompt 里写"请不要…"。</em></p>
+</div>
+
+<h3>写 description 的四个要点</h3>
+
+<ol class="points">
+  <li><b>说清"做什么"而不是"是什么"。</b>不要写"这是一个规划 Agent"，要写"处理审批通过后的行程规划、搜索比价与预订"。</li>
+  <li><b>点明触发条件。</b>"审批通过后"这四个字很关键——它让 LLM 知道什么时候该来、什么时候不该来。</li>
+  <li><b>写出参数格式。</b>"参数：message（任务描述），可选 session_id"——不写，LLM 可能传错结构。</li>
+  <li><b>说明与相邻 Agent 的边界。</b>plan 和 booking 的区别在于"规划 vs 执行"，这一点必须写清，否则两者会被混用。</li>
+</ol>
+
+<h2><span class="idx">03</span>决策三：身份信息绝不让 LLM 填</h2>
+
+<h3>做了什么</h3>
+
+<p>Tool 方法里出现了两种参数，<strong>来源完全不同</strong>：</p>
+
+<pre><code><span class="cap">概念示意</span><span class="ann">@Tool</span>(description = <span class="str">"提交差旅申请"</span>)
+<span class="kw">public</span> String <span class="fn">submitApplication</span>(
+        String destination,             <span class="cmt">// ← LLM 填</span>
+        String startDate,               <span class="cmt">// ← LLM 填</span>
+        AgentSessionContext sessionCtx  <span class="cmt">// ← 框架注入，LLM 完全看不见</span>) {
+
+    <span class="cmt">// userId 从上下文拿，绝不信任 LLM 传入的身份</span>
+    String userId = sessionCtx.getUserId();
+    ...
+}</code></pre>
+
+<figure>
+<div class="fig-h"><span class="ft">参数来源与安全边界</span><span class="fk">FIG-03</span></div>
+<div class="fig-b">
+<svg viewBox="0 0 800 330" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,PingFang SC,sans-serif">
+  <defs>
+    <marker id="b3" markerWidth="8" markerHeight="8" refX="6.5" refY="4" orient="auto">
+      <path d="M0,1 L6.5,4 L0,7 Z" fill="#2c6bb0"/>
+    </marker>
+    <marker id="b3g" markerWidth="8" markerHeight="8" refX="6.5" refY="4" orient="auto">
+      <path d="M0,1 L6.5,4 L0,7 Z" fill="#2f7d5d"/>
+    </marker>
+  </defs>
+
+  <!-- LLM -->
+  <rect x="40" y="30" width="200" height="70" rx="9" fill="#eef4fb" stroke="#cfe0f2"/>
+  <text x="140" y="56" fill="#2c6bb0" font-size="13" text-anchor="middle" font-weight="700">LLM</text>
+  <text x="140" y="76" fill="#6b747f" font-size="11" text-anchor="middle">只能看到「业务参数」</text>
+  <text x="140" y="92" fill="#6b747f" font-size="10.5" text-anchor="middle" font-family="monospace">destination / startDate</text>
+
+  <!-- 服务端 -->
+  <rect x="40" y="200" width="200" height="70" rx="9" fill="#eef7f2" stroke="#c9e6d9"/>
+  <text x="140" y="226" fill="#2f7d5d" font-size="13" text-anchor="middle" font-weight="700">服务端会话</text>
+  <text x="140" y="246" fill="#6b747f" font-size="11" text-anchor="middle">鉴权后确定身份</text>
+  <text x="140" y="262" fill="#6b747f" font-size="10.5" text-anchor="middle" font-family="monospace">userId / sessionId</text>
+
+  <!-- Tool -->
+  <rect x="380" y="100" width="360" height="100" rx="10" fill="#fff" stroke="#e3ded6"/>
+  <text x="400" y="124" fill="#1d2126" font-size="12.5" font-weight="700">Tool 方法</text>
+  <rect x="400" y="136" width="150" height="26" rx="4" fill="#eef4fb" stroke="#cfe0f2"/>
+  <text x="475" y="153" fill="#2c6bb0" font-size="11" text-anchor="middle" font-family="monospace">业务参数（LLM 填）</text>
+  <rect x="562" y="136" width="160" height="26" rx="4" fill="#eef7f2" stroke="#c9e6d9"/>
+  <text x="642" y="153" fill="#2f7d5d" font-size="11" text-anchor="middle" font-family="monospace">sessionCtx（注入）</text>
+  <text x="400" y="182" fill="#6b747f" font-size="11">两类参数在同一个方法签名里，但对 LLM 的可见性完全不同</text>
+
+  <!-- arrows -->
+  <path d="M240,68 L376,110" stroke="#2c6bb0" stroke-width="1.6" marker-end="url(#b3)"/>
+  <text x="300" y="80" fill="#2c6bb0" font-size="10.5">Tool schema 暴露</text>
+
+  <path d="M240,232 L376,190" stroke="#2f7d5d" stroke-width="1.6" marker-end="url(#b3g)"/>
+  <text x="290" y="228" fill="#2f7d5d" font-size="10.5">框架自动注入</text>
+
+  <!-- 风险说明 -->
+  <rect x="40" y="288" width="760" height="34" rx="8" fill="#fdf3ee" stroke="#f0cdbb"/>
+  <text x="58" y="310" fill="#c8602f" font-size="11.5">如果 userId 出现在 Tool schema 里 → LLM 可能被 prompt injection 诱导传入别人的 ID → 越权访问</text>
+</svg>
+</div>
+<figcaption><b>图 1-3</b> · 身份类参数必须由服务端注入。<b>这不是优化，是安全底线。</b></figcaption>
+</figure>
+
+<div class="callout w">
+  <span class="t">一条硬规则</span>
+  <p><strong>凡是涉及权限、身份、租户隔离的参数，必须由服务端注入，不能出现在 Tool schema 里。</strong></p>
+  <p>原因很直白：只要 <code>userId</code> 是一个普通参数，LLM 理论上有机会被 prompt injection 诱导传入别人的 ID。通过上下文注入，<strong>userId 的来源锁定为服务端会话，LLM 完全无法触碰</strong>。</p>
+</div>
+
+<h3>跨线程才是真正的难点</h3>
+
+<p>这里有个隐藏问题：Agent 是 <code>prototype</code> bean（每请求新建），但 Tool 可能在<strong>另一个线程</strong>执行（并行 Toolkit）。上下文怎么传过去？</p>
+
+<p>这个问题的完整解法在<strong>第 03 篇（时序）</strong>里展开，这里只给结论：</p>
+
+<blockquote>
+<p>不用"目标线程里 ThreadLocal.get()"，而是<b>提前把上下文捕获进 Supplier 闭包</b>，执行时在目标线程 set，用完在 finally 里还原。</p>
+</blockquote>
+
+<h2><span class="idx">04</span>全貌：17 个 Hook 挂在哪</h2>
+
+<p>前面三个决策讲的是"结构"，这一节补上最容易被忽略的一块：<strong>横切逻辑（Hook）的全景</strong>。</p>
+
+<p>接手这个项目时，最常见的困惑是"为什么改了某个 Hook，行为却变了"。答案往往藏在"它挂在哪个事件点、和谁有先后顺序"里。</p>
+
+<figure>
+<div class="fig-h"><span class="ft">事件轴 × Hook 能力矩阵</span><span class="fk">FIG-04</span></div>
+<div class="fig-b">
+<svg viewBox="0 0 900 520" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,PingFang SC,sans-serif">
+  <!-- 时间轴 -->
+  <rect x="160" y="26" width="700" height="5" rx="2.5" fill="#e3ded6"/>
+  <text x="160" y="18" fill="#98a1ac" font-size="9.5" font-family="monospace">请求开始</text>
+  <text x="860" y="18" fill="#98a1ac" font-size="9.5" text-anchor="end" font-family="monospace">请求结束</text>
+
+  <!-- 5 个事件点 -->
+  <g font-size="9.5" font-family="monospace">
+    <line x1="240" y1="18" x2="240" y2="40" stroke="#b07a14" stroke-width="2"/>
+    <text x="240" y="54" fill="#b07a14" text-anchor="middle">PreCall</text>
+
+    <line x1="400" y1="18" x2="400" y2="40" stroke="#2f7d5d" stroke-width="2"/>
+    <text x="400" y="54" fill="#2f7d5d" text-anchor="middle">PreReasoning</text>
+
+    <line x1="560" y1="18" x2="560" y2="40" stroke="#2f7d5d" stroke-width="2"/>
+    <text x="560" y="54" fill="#2f7d5d" text-anchor="middle">PostReasoning</text>
+
+    <line x1="700" y1="18" x2="700" y2="40" stroke="#b07a14" stroke-width="2"/>
+    <text x="700" y="54" fill="#b07a14" text-anchor="middle">PreActing</text>
+
+    <line x1="830" y1="18" x2="830" y2="40" stroke="#b07a14" stroke-width="2"/>
+    <text x="830" y="54" fill="#b07a14" text-anchor="middle">PostActing</text>
+  </g>
+
+  <!-- 行：上下文治理 -->
+  <rect x="16" y="72" width="868" height="76" rx="7" fill="#eef7f2" fill-opacity=".5" stroke="#e3ded6"/>
+  <text x="28" y="96" fill="#2f7d5d" font-size="10.5" font-weight="700">上下文治理</text>
+  <text x="28" y="112" fill="#98a1ac" font-size="8.5">改"给 LLM 看的"</text>
+  <text x="28" y="126" fill="#98a1ac" font-size="8.5">内容</text>
+
+  <rect x="320" y="84" width="150" height="22" rx="4" fill="#eef7f2" stroke="#2f7d5d" stroke-opacity=".5"/>
+  <text x="395" y="99" fill="#2f7d5d" font-size="9" text-anchor="middle">DynamicTimeInjection</text>
+  <rect x="320" y="112" width="150" height="22" rx="4" fill="#eef7f2" stroke="#2f7d5d" stroke-opacity=".5"/>
+  <text x="395" y="127" fill="#2f7d5d" font-size="9" text-anchor="middle">SkillContentCollapse</text>
+
+  <rect x="480" y="84" width="130" height="22" rx="4" fill="#eef7f2" stroke="#2f7d5d" stroke-opacity=".4"/>
+  <text x="545" y="99" fill="#2f7d5d" font-size="9" text-anchor="middle">AutoContext</text>
+
+  <rect x="760" y="84" width="120" height="22" rx="4" fill="#eef7f2" stroke="#2f7d5d" stroke-opacity=".5"/>
+  <text x="820" y="99" fill="#2f7d5d" font-size="9" text-anchor="middle">CliResultCompress</text>
+  <rect x="630" y="112" width="120" height="22" rx="4" fill="#eef7f2" stroke="#2f7d5d" stroke-opacity=".4"/>
+  <text x="690" y="127" fill="#2f7d5d" font-size="9" text-anchor="middle">SearchCapture</text>
+
+  <!-- 行：可靠性 -->
+  <rect x="16" y="156" width="868" height="76" rx="7" fill="#fdf3ee" fill-opacity=".5" stroke="#e3ded6"/>
+  <text x="28" y="180" fill="#c8602f" font-size="10.5" font-weight="700">可靠性</text>
+  <text x="28" y="196" fill="#98a1ac" font-size="8.5">熔断 / 持久化</text>
+
+  <rect x="320" y="168" width="150" height="22" rx="4" fill="#fdf3ee" stroke="#c8602f" stroke-opacity=".5"/>
+  <text x="395" y="183" fill="#c8602f" font-size="9" text-anchor="middle">ToolCircuitBreaker</text>
+  <rect x="320" y="196" width="150" height="22" rx="4" fill="#fdf3ee" stroke="#c8602f" stroke-opacity=".4"/>
+  <text x="395" y="211" fill="#c8602f" font-size="9" text-anchor="middle">ActiveAgentPersistence</text>
+
+  <rect x="760" y="168" width="120" height="22" rx="4" fill="#fdf3ee" stroke="#c8602f" stroke-opacity=".5"/>
+  <text x="820" y="183" fill="#c8602f" font-size="9" text-anchor="middle">ToolCircuitBreaker</text>
+
+  <text x="630" y="216" fill="#98a1ac" font-size="8.5">同一个 Hook 挂两个点：</text>
+  <text x="630" y="226" fill="#c8602f" font-size="8.5">Pre 决策 · Post 统计+卸载</text>
+
+  <!-- 行：安全 -->
+  <rect x="16" y="240" width="868" height="60" rx="7" fill="#fdf6e8" fill-opacity=".5" stroke="#e3ded6"/>
+  <text x="28" y="264" fill="#b07a14" font-size="10.5" font-weight="700">安全隔离</text>
+  <text x="28" y="280" fill="#98a1ac" font-size="8.5">用户隔离 / Key</text>
+
+  <rect x="320" y="252" width="130" height="22" rx="4" fill="#fdf6e8" stroke="#b07a14" stroke-opacity=".5"/>
+  <text x="385" y="267" fill="#b07a14" font-size="9" text-anchor="middle">RghUserIsolation</text>
+  <rect x="630" y="252" width="110" height="22" rx="4" fill="#fdf6e8" stroke="#b07a14" stroke-opacity=".5"/>
+  <text x="685" y="267" fill="#b07a14" font-size="9" text-anchor="middle">FlightApiKey</text>
+  <rect x="750" y="252" width="110" height="22" rx="4" fill="#fdf6e8" stroke="#b07a14" stroke-opacity=".5"/>
+  <text x="805" y="267" fill="#b07a14" font-size="9" text-anchor="middle">TuniuApiKey</text>
+
+  <!-- 行：可观测 -->
+  <rect x="16" y="308" width="868" height="76" rx="7" fill="#eef4fb" fill-opacity=".5" stroke="#e3ded6"/>
+  <text x="28" y="332" fill="#2c6bb0" font-size="10.5" font-weight="700">可观测</text>
+  <text x="28" y="348" fill="#98a1ac" font-size="8.5">日志 / Token / 进度</text>
+
+  <rect x="180" y="320" width="110" height="22" rx="4" fill="#eef4fb" stroke="#2c6bb0" stroke-opacity=".5"/>
+  <text x="235" y="335" fill="#2c6bb0" font-size="9" text-anchor="middle">TokenUsage</text>
+  <rect x="180" y="348" width="110" height="22" rx="4" fill="#eef4fb" stroke="#2c6bb0" stroke-opacity=".5"/>
+  <text x="235" y="363" fill="#2c6bb0" font-size="9" text-anchor="middle">ProgressNotifier</text>
+
+  <rect x="320" y="320" width="140" height="22" rx="4" fill="#eef4fb" stroke="#2c6bb0" stroke-opacity=".5"/>
+  <text x="390" y="335" fill="#2c6bb0" font-size="9" text-anchor="middle">ExecutionLogger</text>
+  <rect x="480" y="320" width="140" height="22" rx="4" fill="#eef4fb" stroke="#2c6bb0" stroke-opacity=".5"/>
+  <text x="550" y="335" fill="#2c6bb0" font-size="9" text-anchor="middle">ExecutionLogger</text>
+  <rect x="630" y="320" width="140" height="22" rx="4" fill="#eef4fb" stroke="#2c6bb0" stroke-opacity=".5"/>
+  <text x="700" y="335" fill="#2c6bb0" font-size="9" text-anchor="middle">ExecutionLogger</text>
+  <rect x="760" y="348" width="120" height="22" rx="4" fill="#eef4fb" stroke="#2c6bb0" stroke-opacity=".5"/>
+  <text x="820" y="363" fill="#2c6bb0" font-size="9" text-anchor="middle">BookingPersistence</text>
+
+  <!-- 行：交互 -->
+  <rect x="16" y="392" width="868" height="52" rx="7" fill="#f4f0fb" fill-opacity=".5" stroke="#e3ded6"/>
+  <text x="28" y="414" fill="#6f4fa8" font-size="10.5" font-weight="700">交互</text>
+  <text x="28" y="430" fill="#98a1ac" font-size="8.5">思考预算</text>
+
+  <rect x="320" y="404" width="150" height="22" rx="4" fill="#f4f0fb" stroke="#6f4fa8" stroke-opacity=".5"/>
+  <text x="395" y="419" fill="#6f4fa8" font-size="9" text-anchor="middle">PlanAwareThinking</text>
+
+  <!-- 底部说明 -->
+  <line x1="16" y1="460" x2="884" y2="460" stroke="#e3ded6"/>
+  <text x="16" y="482" fill="#3d454e" font-size="10" font-weight="600">优先级规则：</text>
+  <text x="96" y="482" fill="#6b747f" font-size="10">DynamicTimeInjectionHook 的 priority()=1，保证在任何 Hook（含 AutoContextHook）之前执行</text>
+  <text x="16" y="502" fill="#3d454e" font-size="10" font-weight="600">决策唯一性：</text>
+  <text x="96" y="502" fill="#6b747f" font-size="10">同一状态机只允许一个决策点（熔断器：PreReasoning 决策，PostActing 只统计+卸载）</text>
+</svg>
+</div>
+<figcaption><b>图 1-4</b> · 横轴是事件时序，纵轴是能力分类。<b>新增 Hook 前先看这张图</b>：你的逻辑属于哪一类、该挂哪个点、会不会和现有 Hook 抢同一个决策权。</figcaption>
+</figure>
+
+<h3>新增 Hook 前必须确认的三件事</h3>
+
+<table>
+  <tr><th>确认项</th><th>不确认的后果</th></tr>
+  <tr>
+    <td><b>挂在哪个事件点？</b></td>
+    <td>挂错点等于不生效。比如想在"LLM 看到之前"改内容，挂 PostActing 就晚了</td>
+  </tr>
+  <tr>
+    <td><b>priority 设多少？</b></td>
+    <td>如果必须最先执行（比如注入时间），priority 要 &lt; 现有最小值</td>
+  </tr>
+  <tr>
+    <td><b>会不会和现有 Hook 抢决策权？</b></td>
+    <td>两个 Hook 都改同一状态，会出现"谁说了算"的诡异 bug</td>
+  </tr>
+</table>
+
+<h2><span class="idx">05</span>本篇小结</h2>
+
+<p>三个决策，三个层次的边界：</p>
+
+<table>
+  <tr><th>决策</th><th>边界类型</th><th>验证方法</th></tr>
+  <tr>
+    <td>Agent 与业务硬隔离</td>
+    <td>模块边界</td>
+    <td>删掉 agent 包，business 能编译通过</td>
+  </tr>
+  <tr>
+    <td>子 Agent 注册成 Tool</td>
+    <td>能力边界</td>
+    <td>说"帮我订酒店"，能路由到 booking 而非 plan</td>
+  </tr>
+  <tr>
+    <td>身份参数服务端注入</td>
+    <td>安全边界</td>
+    <td>检查 Tool schema，确认无 userId 之类字段</td>
+  </tr>
+</table>
+
+<div class="callout g">
+  <span class="t">如果只记一句话</span>
+  <p><strong>好的架构不是"能跑"，而是"改起来不怕"。</strong>这三条边界都在回答同一个问题：以后谁来改这块代码，会不会一改就崩？</p>
+</div>
+
+<footer class="art-foot">
+  <div class="next-prev">
+    <a class="nav-card" href="00-总览.html">
+      <div class="lab">上一篇</div>
+      <div class="ti">00 总览：一个企业级差旅 Agent 是怎么造出来的</div>
+    </a>
+    <a class="nav-card next" href="02-流程.html">
+      <div class="lab">下一篇</div>
+      <div class="ti">02 核心流程：ReAct 循环与四层意图路由</div>
+    </a>
+  </div>
+  <div class="disclaim">
+    本文基于对一套企业级差旅 Agent 系统源码的阅读整理。该系统声明为非开源项目，文中代码均为讲解性质的节选与简化。仅供技术学习参考。
+  </div>
+</footer>
+
+</div>
+</body>
+</html>

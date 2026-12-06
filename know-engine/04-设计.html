@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>04 · 关键设计 | 知识引擎架构拆解</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav class="series-nav"><div class="inner">
+  <span class="brand">知识引擎</span>
+  <a href="00-背景.html">00 背景</a>
+  <a href="01-架构.html">01 架构</a>
+  <a href="02-检索.html">02 检索链</a>
+  <a href="03-入库.html">03 入库链</a>
+  <a href="04-设计.html" class="cur">04 关键设计</a>
+  <a href="05-总结.html">05 总结</a>
+</div></nav>
+
+<div class="wrap">
+
+<header class="art-head">
+  <div class="chapno">PART 04 · 关键设计</div>
+  <h1>八个值得借鉴的工程手法
+    <span class="sub">每一个都解决一个具体的坑，可以直接搬到自己项目</span>
+  </h1>
+  <div class="art-meta">
+    <span>关键词：<b>三级缓存 · JSON 修复 · ONNX 推理 · 虚拟线程</b></span>
+    <span>图：<b>3 张</b></span>
+  </div>
+</header>
+
+<div class="lede">
+  <span class="tag">这一篇讲什么</span>
+  <p>前两篇讲主链路，这一篇挑出八个"横向"的设计细节。</p>
+  <p>它们的共同特点：<em>不看代码想不到，看了之后觉得"这个坑我也踩过"</em>。每个都标注了「解决什么问题 / 代价是什么」。</p>
+</div>
+
+<h2><span class="idx">01</span>三级缓存：父子分段回溯的性能保障</h2>
+
+<p>父分段回溯是每次检索都会触发的操作（每条结果都要回查父分段全文）。如果不做缓存，一次检索可能查几十次数据库。</p>
+
+<figure>
+<div class="fig-h"><span class="ft">三级缓存与防击穿</span><span class="fk">FIG-01</span></div>
+<div class="fig-b">
+<svg viewBox="0 0 840 340" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,PingFang SC,sans-serif">
+  <defs>
+    <marker id="f1" markerWidth="7.5" markerHeight="7.5" refX="6" refY="3.75" orient="auto">
+      <path d="M0,1 L6,3.75 L0,6.5 Z" fill="#6b747f"/>
+    </marker>
+  </defs>
+
+  <!-- 请求 -->
+  <rect x="24" y="140" width="110" height="40" rx="6" fill="#f5f3ef" stroke="#e3ded6"/>
+  <text x="79" y="159" fill="#3d454e" font-size="9.5" text-anchor="middle" font-weight="700">getTextBy</text>
+  <text x="79" y="172" fill="#3d454e" font-size="9.5" text-anchor="middle" font-weight="700">ChunkId(id)</text>
+
+  <line x1="134" y1="160" x2="160" y2="160" stroke="#6b747f" stroke-width="1.2" marker-end="url(#f1)"/>
+
+  <!-- L1 -->
+  <rect x="164" y="80" width="180" height="70" rx="7" fill="#eef7f2" stroke="#c9e6d9"/>
+  <text x="254" y="102" fill="#2f7d5d" font-size="10.5" text-anchor="middle" font-weight="700">L1 · HashMap</text>
+  <text x="254" y="120" fill="#6b747f" font-size="9" text-anchor="middle">当前线程</text>
+  <text x="254" y="136" fill="#98a1ac" font-size="8.5" text-anchor="middle">免 Redis 往返</text>
+
+  <line x1="164" y1="160" x2="254" y2="150" stroke="#6b747f" stroke-width="1.2" marker-end="url(#f1)"/>
+  <text x="200" y="200" fill="#98a1ac" font-size="8.5">未命中</text>
+
+  <!-- L2 -->
+  <rect x="164" y="180" width="180" height="70" rx="7" fill="#fdf6e8" stroke="#ecdcb8"/>
+  <text x="254" y="202" fill="#b07a14" font-size="10.5" text-anchor="middle" font-weight="700">L2 · Redis</text>
+  <text x="254" y="220" fill="#6b747f" font-size="9" text-anchor="middle">TTL 30 秒</text>
+  <text x="254" y="236" fill="#98a1ac" font-size="8.5" text-anchor="middle">跨请求共享</text>
+
+  <line x1="254" y1="160" x2="254" y2="176" stroke="#6b747f" stroke-width="1.2" marker-end="url(#f1)"/>
+  <line x1="344" y1="215" x2="370" y2="215" stroke="#6b747f" stroke-width="1.2" marker-end="url(#f1)"/>
+
+  <!-- L3 -->
+  <rect x="374" y="180" width="180" height="70" rx="7" fill="#eef4fb" stroke="#cfe0f2"/>
+  <text x="464" y="202" fill="#2c6bb0" font-size="10.5" text-anchor="middle" font-weight="700">L3 · MySQL</text>
+  <text x="464" y="220" fill="#6b747f" font-size="9" text-anchor="middle">knowledge_segment</text>
+  <text x="464" y="236" fill="#98a1ac" font-size="8.5" text-anchor="middle">最终数据源</text>
+
+  <!-- 回填 -->
+  <path d="M464,250 L464,270 L254,270 L254,254" fill="none" stroke="#2f7d5d" stroke-width="1.2" stroke-dasharray="4,3"/>
+  <text x="360" y="284" fill="#2f7d5d" font-size="8.5" text-anchor="middle">查到了 → 回填 Redis</text>
+
+  <!-- 防击穿 -->
+  <rect x="590" y="80" width="226" height="120" rx="7" fill="#fdf3ee" stroke="#f0cdbb"/>
+  <text x="608" y="102" fill="#c8602f" font-size="10" font-weight="700">防缓存击穿</text>
+  <text x="608" y="122" fill="#3d454e" font-size="9">查不到（id 不存在）时：</text>
+  <text x="608" y="140" fill="#3d454e" font-size="9">缓存空字符串到 Redis</text>
+  <text x="608" y="162" fill="#6b747f" font-size="8.5">否则同一个不存在的 id</text>
+  <text x="608" y="178" fill="#6b747f" font-size="8.5">会被反复穿透到数据库</text>
+
+  <!-- 收益 -->
+  <rect x="590" y="216" width="226" height="84" rx="7" fill="#eef7f2" stroke="#c9e6d9"/>
+  <text x="608" y="238" fill="#2f7d5d" font-size="10" font-weight="700">实际效果</text>
+  <text x="608" y="258" fill="#3d454e" font-size="9">一次检索命中 8 条结果</text>
+  <text x="608" y="274" fill="#3d454e" font-size="9">→ 最多 8 次父分段回查</text>
+  <text x="608" y="292" fill="#6b747f" font-size="8.5">三级缓存把 DB 压力降一个量级</text>
+</svg>
+</div>
+<figcaption><b>图 4-1</b> · L1 解决"同一次检索内重复"，L2 解决"跨请求重复"，L3 才是真相。<b>空值缓存是防击穿的关键。</b></figcaption>
+</figure>
+
+<table>
+  <tr><th>层</th><th>作用域</th><th>解决什么</th></tr>
+  <tr><td><b>L1 HashMap</b></td><td>当前线程</td><td>同一次检索里，多个结果可能指向同一父分段</td></tr>
+  <tr><td><b>L2 Redis</b></td><td>跨请求、跨实例</td><td>不同用户检索到同一章节，共享缓存</td></tr>
+  <tr><td><b>L3 MySQL</b></td><td>持久</td><td>真相来源</td></tr>
+</table>
+
+<h2><span class="idx">02</span>七步 JSON 修复：LLM 输出的兜底</h2>
+
+<p>所有依赖 LLM 结构化输出的地方（意图识别、路由、改写、卡片）都面临同一个问题：<strong>LLM 返回的 JSON 经常不合法</strong>。</p>
+
+<p>常见的坏法：</p>
+
+<table>
+  <tr><th>问题</th><th>LLM 输出</th></tr>
+  <tr><td>包了 Markdown 代码块</td><td><code>```json { ... } ```</code></td></tr>
+  <tr><td>用了中文引号</td><td><code>{"name"："张三"}</code></td></tr>
+  <tr><td>尾部多余逗号</td><td><code>{"a":1, "b":2,}</code></td></tr>
+  <tr><td>前后有解释文字</td><td><code>好的，结果如下：{...} 希望对你有帮助</code></td></tr>
+  <tr><td>键名没引号</td><td><code>{name: "张三"}</code></td></tr>
+  <tr><td>字符串里有裸换行</td><td><code>{"text": "第一行\n第二行"}</code>（实际是换行符而非 \n）</td></tr>
+</table>
+
+<p>解法是<strong>七步顺序修复</strong>，最后一步兜底：</p>
+
+<figure>
+<div class="fig-h"><span class="ft">七步修复管道</span><span class="fk">FIG-02</span></div>
+<div class="fig-b">
+<svg viewBox="0 0 840 260" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,PingFang SC,sans-serif">
+  <defs>
+    <marker id="f2" markerWidth="7" markerHeight="7" refX="5.5" refY="3.5" orient="auto">
+      <path d="M0,1 L5.5,3.5 L0,6 Z" fill="#6b747f"/>
+    </marker>
+  </defs>
+
+  <g font-size="8.5">
+    <rect x="16" y="60" width="96" height="44" rx="5" fill="#fdf3ee" stroke="#f0cdbb"/>
+    <text x="64" y="78" fill="#c8602f" text-anchor="middle" font-weight="700">原始输出</text>
+    <text x="64" y="94" fill="#98a1ac" text-anchor="middle">可能不合法</text>
+
+    <line x1="112" y1="82" x2="126" y2="82" stroke="#6b747f" stroke-width="1.2" marker-end="url(#f2)"/>
+
+    <rect x="130" y="60" width="86" height="44" rx="5" fill="#fff" stroke="#e3ded6"/>
+    <text x="173" y="78" fill="#3d454e" text-anchor="middle" font-weight="700">① 剥代码块</text>
+    <text x="173" y="94" fill="#98a1ac" text-anchor="middle">```json</text>
+
+    <line x1="216" y1="82" x2="230" y2="82" stroke="#6b747f" stroke-width="1.2" marker-end="url(#f2)"/>
+
+    <rect x="234" y="60" width="96" height="44" rx="5" fill="#fff" stroke="#e3ded6"/>
+    <text x="282" y="78" fill="#3d454e" text-anchor="middle" font-weight="700">② 截取有效区</text>
+    <text x="282" y="94" fill="#98a1ac" text-anchor="middle">首个 { 到末个 }</text>
+
+    <line x1="330" y1="82" x2="344" y2="82" stroke="#6b747f" stroke-width="1.2" marker-end="url(#f2)"/>
+
+    <rect x="348" y="60" width="86" height="44" rx="5" fill="#fff" stroke="#e3ded6"/>
+    <text x="391" y="78" fill="#3d454e" text-anchor="middle" font-weight="700">③ 引号修复</text>
+    <text x="391" y="94" fill="#98a1ac" text-anchor="middle">中文→英文</text>
+
+    <line x1="434" y1="82" x2="448" y2="82" stroke="#6b747f" stroke-width="1.2" marker-end="url(#f2)"/>
+
+    <rect x="452" y="60" width="86" height="44" rx="5" fill="#fff" stroke="#e3ded6"/>
+    <text x="495" y="78" fill="#3d454e" text-anchor="middle" font-weight="700">④ 尾部逗号</text>
+    <text x="495" y="94" fill="#98a1ac" text-anchor="middle">},] 去逗号</text>
+
+    <line x1="538" y1="82" x2="552" y2="82" stroke="#6b747f" stroke-width="1.2" marker-end="url(#f2)"/>
+
+    <rect x="556" y="60" width="86" height="44" rx="5" fill="#fff" stroke="#e3ded6"/>
+    <text x="599" y="78" fill="#3d454e" text-anchor="middle" font-weight="700">⑤ 键名引号</text>
+    <text x="599" y="94" fill="#98a1ac" text-anchor="middle">name → "name"</text>
+
+    <line x1="642" y1="82" x2="656" y2="82" stroke="#6b747f" stroke-width="1.2" marker-end="url(#f2)"/>
+
+    <rect x="660" y="60" width="86" height="44" rx="5" fill="#fff" stroke="#e3ded6"/>
+    <text x="703" y="78" fill="#3d454e" text-anchor="middle" font-weight="700">⑥ 转义修复</text>
+    <text x="703" y="94" fill="#98a1ac" text-anchor="middle">裸换行/制表符</text>
+
+    <line x1="746" y1="82" x2="760" y2="82" stroke="#6b747f" stroke-width="1.2" marker-end="url(#f2)"/>
+
+    <rect x="764" y="60" width="60" height="44" rx="5" fill="#fdf6e8" stroke="#ecdcb8"/>
+    <text x="794" y="78" fill="#b07a14" text-anchor="middle" font-weight="700">⑦ 兜底</text>
+    <text x="794" y="94" fill="#98a1ac" text-anchor="middle">包一层</text>
+  </g>
+
+  <!-- 验证 -->
+  <line x1="794" y1="104" x2="794" y2="124" stroke="#6b747f" stroke-width="1.2" marker-end="url(#f2)"/>
+
+  <rect x="620" y="128" width="204" height="46" rx="6" fill="#eef7f2" stroke="#c9e6d9"/>
+  <text x="722" y="148" fill="#2f7d5d" font-size="9.5" text-anchor="middle" font-weight="700">readTree() 验证</text>
+  <text x="722" y="164" fill="#6b747f" font-size="8.5" text-anchor="middle">解析成功才算通过</text>
+
+  <!-- 兜底说明 -->
+  <rect x="16" y="128" width="580" height="46" rx="6" fill="#fdf3ee" stroke="#f0cdbb"/>
+  <text x="34" y="148" fill="#c8602f" font-size="9.5" font-weight="700">第 ⑦ 步兜底逻辑</text>
+  <text x="34" y="164" fill="#3d454e" font-size="9">七步都修复不了 → 把整段原文包成 {<tspan font-family="monospace">"content": "..."</tspan>}，至少保证下游拿到合法 JSON 且有内容可读</text>
+
+  <!-- 使用范围 -->
+  <rect x="16" y="194" width="808" height="50" rx="6" fill="#eef4fb" stroke="#cfe0f2"/>
+  <text x="34" y="214" fill="#2c6bb0" font-size="9.5" font-weight="700">使用范围（所有依赖结构化输出的地方）</text>
+  <text x="34" y="232" fill="#3d454e" font-size="9">意图识别结果 · 路由决策 · 查询改写 · 卡片数据 · 通用对话的结构化参数　——　统一走这一个工具，不各写一套</text>
+</svg>
+</div>
+<figcaption><b>图 4-2</b> · 七步顺序不能换（比如先修引号再剥代码块，会把代码块的 ``` 也当引号处理）。<b>最后必须验证，不能假设修好了。</b></figcaption>
+</figure>
+
+<div class="callout g">
+  <span class="t">这个工具的价值</span>
+  <p><strong>它把"LLM 输出不可靠"这件事，从"每个调用点各自 try-catch"，收敛成一个统一的兜底。</strong></p>
+  <p>没有它，每个解析 LLM 输出的地方都要写一堆容错代码，而且写法各异。有了它，业务代码可以假设"拿到的永远是合法 JSON"。</p>
+</div>
+
+<h2><span class="idx">03</span>虚拟线程：让辅助任务零阻塞</h2>
+
+<p>系统里有两个"必须做但不该等"的辅助任务：</p>
+
+<table>
+  <tr><th>任务</th><th>为什么不该等</th><th>失败后果</th></tr>
+  <tr>
+    <td><b>生成会话标题</b></td>
+    <td>标题要调一次 LLM，会拖慢首 Token 输出</td>
+    <td>保留临时标题（"新对话"），不影响使用</td>
+  </tr>
+  <tr>
+    <td><b>改写结果回写 DB</b></td>
+    <td>只是为了后续分析，不影响本次回答</td>
+    <td>少一条分析数据，不影响检索</td>
+  </tr>
+</table>
+
+<p>两者都用 Java 21 虚拟线程 fire-and-forget：</p>
+
+<pre><code><span class="cap">虚拟线程异步（简化）</span>Thread.<span class="fn">ofVirtual</span>()
+      .<span class="fn">name</span>(<span class="str">"title-summary-"</span> + conversationId)
+      .<span class="fn">start</span>(() -&gt; {
+          <span class="kw">try</span> {
+              String title = <span class="fn">generateTitle</span>(firstMessage);   <span class="cmt">// 调 flash 模型</span>
+              conversationService.<span class="fn">updateTitle</span>(conversationId, title);
+          } <span class="kw">catch</span> (Exception e) {
+              <span class="cmt">// 静默失败：保留临时标题，不影响对话</span>
+              log.<span class="fn">warn</span>(<span class="str">"标题生成失败: {}"</span>, conversationId, e);
+          }
+      });</code></pre>
+
+<div class="callout w">
+  <span class="t">为什么用虚拟线程而不是普通线程池</span>
+  <p>这两个任务都是<b>IO 密集</b>（等 LLM 响应、等数据库写入）。虚拟线程在等待时会自动让出载体线程，<b>不占用平台线程</b>。</p>
+  <p>如果用固定大小线程池，高峰期可能出现"池满了，标题任务排队等待"——虽然不阻塞主流程，但会让标题延迟很久才出现。</p>
+</div>
+
+<div class="callout">
+  <span class="t">代价：异常是静默的</span>
+  <p>虚拟线程里的异常不会传到主流程。这既是优点（不污染主流程）也是缺点（<b>排查"标题怎么没生成"要专门看日志</b>）。</p>
+  <p>所以代码里必须显式打 warn 日志，不能完全静默。</p>
+</div>
+
+<h2><span class="idx">04</span>ONNX 本地推理：Rerank 不部署微服务</h2>
+
+<p>Rerank 是检索链的必经环节，如果走 HTTP 调用远程服务，每条结果都要一次网络往返，延迟明显。</p>
+
+<p>这里的做法是<strong>在 JVM 进程内跑 ONNX 模型</strong>：</p>
+
+<table>
+  <tr><th>方案</th><th>延迟</th><th>运维成本</th></tr>
+  <tr>
+    <td>远程 Rerank 服务</td>
+    <td>每次 +10~50ms 网络开销</td>
+    <td>多一个服务要部署、监控、扩容</td>
+  </tr>
+  <tr>
+    <td><b>ONNX 进程内</b></td>
+    <td>纯计算，无网络</td>
+    <td>模型打包进 JAR，随应用启动加载</td>
+  </tr>
+</table>
+
+<p>关键实现点：</p>
+
+<ol class="points">
+  <li><b>双重检查锁单例。</b>模型加载开销大（几百 MB），全生命周期只加载一次。</li>
+  <li><b>classpath 资源解析。</b>模型文件在 JAR 内，ONNX 需要文件路径而非流，所以要解压到临时文件。</li>
+  <li><b>临时文件释放。</b>JVM 退出时删除，避免临时目录堆积。</li>
+  <li><b>版本降级兼容。</b>项目注释里提到为了兼容 macOS 特定版本，把 onnxruntime 降到了 1.17.1——<b>这类环境兼容问题很常见，要留纪录</b>。</li>
+</ol>
+
+<div class="callout w">
+  <span class="t">代价：堆外内存与升级成本</span>
+  <p>模型常驻会占用堆外内存（不受 JVM 堆参数控制），容器化部署时要预留足够内存。</p>
+  <p>换模型需要重新打包发版，不能像远程服务那样"只换服务端"。</p>
+</div>
+
+<h2><span class="idx">05</span>分布式锁注解：一行搞定幂等</h2>
+
+<p>文档切片、向量化写入这些操作<strong>必须互斥</strong>——同一文档被两个线程同时切片会产生重复分片。</p>
+
+<p>传统写法要手写 try-finally 加锁释放。这里做成注解：</p>
+
+<pre><code><span class="cap">声明式分布式锁</span><span class="ann">@DistributeLock</span>(
+    scene = <span class="str">"document-split"</span>,              <span class="cmt">// 场景隔离</span>
+    keyExpression = <span class="str">"#document.docId"</span>,     <span class="cmt">// SpEL 动态 key</span>
+    waitTime = <span class="num">0</span>                            <span class="cmt">// 0 = 抢不到立即失败，不排队</span>
+)
+<span class="kw">public void</span> <span class="fn">split</span>(Document document) { ... }</code></pre>
+
+<table>
+  <tr><th>参数</th><th>作用</th></tr>
+  <tr><td><code>scene</code></td><td>不同类型操作互不干扰（切片锁和向量化锁分开）</td></tr>
+  <tr><td><code>keyExpression</code></td><td>SpEL 表达式，从方法参数里取 key，支持 <code>#obj.field</code></td></tr>
+  <tr><td><code>waitTime = 0</code></td><td><b>抢不到锁直接失败</b>，不排队等待</td></tr>
+</table>
+
+<div class="callout g">
+  <span class="t">为什么 waitTime = 0 是正确选择</span>
+  <p>如果是"排队等待"，第二个请求会阻塞到第一个处理完，然后<b>再切一遍</b>——重复劳动，还可能产生重复数据。</p>
+  <p>设成 0 则是：第二个请求立刻失败，由上层（XXL-Job 补偿）稍后重试。<strong>失败得快，比排队后做无用功更好。</strong></p>
+</div>
+
+<h2><span class="idx">06</span>雪花 ID：全链路唯一标识</h2>
+
+<p>切片 ID 用雪花算法生成，而不是数据库自增。原因：</p>
+
+<table>
+  <tr><th>方案</th><th>问题</th></tr>
+  <tr><td>数据库自增</td><td>依赖单库，分库分表后冲突；插入前拿不到 ID</td></tr>
+  <tr><td>UUID</td><td>太长、无序，对 B+ 树索引不友好</td></tr>
+  <tr><td><b>雪花 ID</b></td><td>全局唯一 + 趋势递增 + 64 位定长</td></tr>
+</table>
+
+<p>关键设计：<code>parentChunkId</code> 和 <code>brotherChunkId</code> 也用雪花 ID，<strong>贯穿切片 → 存储 → 检索 → 扩展全链路</strong>。</p>
+
+<p>文档多版本管理也靠它：<code>parentVersionDocId</code> 关联历史版本链，配合 ES 的 <code>docVersion</code> Filter 实现版本热切换——<strong>改一个 Filter 条件就能切换活跃版本，不用重新向量化</strong>。</p>
+
+<h2><span class="idx">07</span>RRF 融合：多路检索结果怎么合并</h2>
+
+<p>混合检索（向量 + 全文）会返回两路结果，两路的分数<strong>不可比</strong>（向量是余弦相似度，全文是 BM25 分数，量纲完全不同）。</p>
+
+<p>解法是 <strong>RRF（Reciprocal Rank Fusion）</strong>：不用分数，只用排名。</p>
+
+<pre><code><span class="cap">RRF 公式（k=60）</span><span class="cmt">// 对每个文档 d，累加它在各路结果中的排名贡献</span>
+score(d) = Σ  1 / (k + rank_i(d))
+
+<span class="cmt">// k=60 的作用：压低头部差距，避免某一路的第一名独占</span>
+<span class="cmt">// rank 从 1 开始；没出现在某一路则不计贡献</span></code></pre>
+
+<table>
+  <tr><th>文档</th><th>向量路排名</th><th>全文路排名</th><th>RRF 得分</th></tr>
+  <tr><td>A</td><td>1</td><td>—</td><td>1/61 ≈ 0.0164</td></tr>
+  <tr><td>B</td><td>3</td><td>2</td><td>1/63 + 1/62 ≈ 0.0320</td></tr>
+  <tr><td>C</td><td>2</td><td>5</td><td>1/62 + 1/65 ≈ 0.0315</td></tr>
+</table>
+
+<p><strong>B 在两路都靠前，所以总分最高，而不是向量路的第一名 A。</strong>这就是 RRF 的价值——它奖励"在多路检索里都表现好"的文档。</p>
+
+<div class="callout">
+  <span class="t">k=60 这个常数</span>
+  <p>来自微软的实证研究。k 越大，头部排名差距的影响越小（越"平权"）；k 越小，越偏向某一路的冠军。</p>
+  <p>60 是通用场景的推荐值，<b>不是必须精确，但改之前要知道它在调什么</b>。</p>
+</div>
+
+<h2><span class="idx">08</span>八个设计的代价一览</h2>
+
+<table>
+  <tr><th>设计</th><th>解决</th><th>代价</th></tr>
+  <tr>
+    <td><b>三级缓存</b></td>
+    <td>父分段回溯的 DB 压力</td>
+    <td>数据更新要保证缓存失效（TTL 30s 兜底）</td>
+  </tr>
+  <tr>
+    <td><b>七步 JSON 修复</b></td>
+    <td>LLM 输出不合法导致解析失败</td>
+    <td>兜底包装可能掩盖真实问题（要配合日志）</td>
+  </tr>
+  <tr>
+    <td><b>虚拟线程异步</b></td>
+    <td>辅助任务阻塞主流程</td>
+    <td>异常静默，排查困难</td>
+  </tr>
+  <tr>
+    <td><b>ONNX 本地推理</b></td>
+    <td>Rerank 网络延迟</td>
+    <td>占堆外内存，换模型要发版</td>
+  </tr>
+  <tr>
+    <td><b>分布式锁注解</b></td>
+    <td>并发重复处理</td>
+    <td>多引入 Redisson 依赖，锁超时要合理设置</td>
+  </tr>
+  <tr>
+    <td><b>雪花 ID</b></td>
+    <td>分布式唯一 + 可排序</td>
+    <td>依赖时钟，时钟回拨要处理</td>
+  </tr>
+  <tr>
+    <td><b>RRF 融合</b></td>
+    <td>异构分数不可比</td>
+    <td>丢失分数信息，只用排名</td>
+  </tr>
+  <tr>
+    <td><b>结构化透传</b></td>
+    <td>精确答案被重排打折</td>
+    <td>需要维护 skipRerank 标记的一致性</td>
+  </tr>
+</table>
+
+<h2><span class="idx">09</span>本篇小结</h2>
+
+<div class="callout v">
+  <span class="t">这八个设计的共同点</span>
+  <p><strong>它们都在处理"不可靠"</strong>：LLM 输出不可靠（JSON 修复）、外部服务不可靠（降级）、并发不可控（分布式锁）、性能有瓶颈（三级缓存、本地推理）。</p>
+  <p>这恰好呼应了 AI 应用的本质：<em>模型能力是给定的，"让它稳定工作"才是工程的空间。</em></p>
+</div>
+
+<footer class="art-foot">
+  <div class="next-prev">
+    <a class="nav-card" href="03-入库.html">
+      <div class="lab">上一篇</div>
+      <div class="ti">03 入库链：从 PDF 到可检索的向量</div>
+    </a>
+    <a class="nav-card next" href="05-总结.html">
+      <div class="lab">下一篇</div>
+      <div class="ti">05 总结：经验、坑与复刻路径</div>
+    </a>
+  </div>
+  <div class="disclaim">
+    本系列基于对企业级知识引擎源码的阅读整理。文中代码均为讲解性质的节选与简化。仅供技术学习参考。
+  </div>
+</footer>
+
+</div>
+</body>
+</html>
