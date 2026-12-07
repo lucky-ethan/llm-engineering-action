@@ -1,0 +1,57 @@
+<svg font-family="-apple-system,PingFang SC,sans-serif" viewBox="0 0 840 380" xmlns="http://www.w3.org/2000/svg">
+<!-- 原表 -->
+<text fill="#98a1ac" font-family="monospace" font-size="9.5" x="24" y="24">原始表格</text>
+<rect fill="#f5f3ef" height="86" rx="5" stroke="#e3ded6" width="360" x="24" y="32"></rect>
+<line stroke="#cfc7bb" x1="24" x2="384" y1="58" y2="58"></line>
+<line stroke="#cfc7bb" x1="24" x2="384" y1="84" y2="84"></line>
+<line stroke="#cfc7bb" x1="24" x2="384" y1="110" y2="110"></line>
+<line stroke="#cfc7bb" x1="120" x2="120" y1="32" y2="118"></line>
+<line stroke="#cfc7bb" x1="220" x2="220" y1="32" y2="118"></line>
+<line stroke="#cfc7bb" x1="300" x2="300" y1="32" y2="118"></line>
+<g fill="#3d454e" font-size="9">
+<text font-weight="700" text-anchor="middle" x="70" y="50">车型</text>
+<text font-weight="700" text-anchor="middle" x="170" y="50">保养周期</text>
+<text font-weight="700" text-anchor="middle" x="260" y="50">机油量</text>
+<text font-weight="700" text-anchor="middle" x="342" y="50">价格</text>
+<text text-anchor="middle" x="70" y="76">XX-A</text>
+<text text-anchor="middle" x="170" y="76">10000km</text>
+<text text-anchor="middle" x="260" y="76">4.5L</text>
+<text text-anchor="middle" x="342" y="76">580</text>
+<text text-anchor="middle" x="70" y="102">XX-B</text>
+<text text-anchor="middle" x="170" y="102">7500km</text>
+<text text-anchor="middle" x="260" y="102">5.2L</text>
+<text text-anchor="middle" x="342" y="102">690</text>
+</g>
+<!-- 模式1 -->
+<line stroke="#6b747f" stroke-width="1.2" x1="204" x2="204" y1="120" y2="146"></line>
+<line stroke="#6b747f" stroke-width="1.2" x1="204" x2="120" y1="146" y2="146"></line>
+<line stroke="#6b747f" stroke-width="1.2" x1="204" x2="288" y1="146" y2="146"></line>
+<line stroke="#2f7d5d" stroke-width="1.2" x1="120" x2="120" y1="146" y2="162"></line>
+<line stroke="#b07a14" stroke-width="1.2" x1="288" x2="288" y1="146" y2="162"></line>
+<!-- 键值对模式 -->
+<rect fill="#eef7f2" height="196" rx="8" stroke="#c9e6d9" width="380" x="24" y="166"></rect>
+<text fill="#2f7d5d" font-size="10.5" font-weight="700" x="42" y="188">模式 1 · 键值对（默认）</text>
+<text fill="#6b747f" font-size="9" x="42" y="206">每行转成"表头:值; 表头:值"的文本</text>
+<rect fill="#fff" height="38" rx="4" stroke="#e3ded6" width="344" x="42" y="216"></rect>
+<text fill="#3d454e" font-family="monospace" font-size="8.5" x="54" y="232">车型:XX-A; 保养周期:10000km;</text>
+<text fill="#3d454e" font-family="monospace" font-size="8.5" x="54" y="246">机油量:4.5L; 价格:580</text>
+<text fill="#2f7d5d" font-size="9" font-weight="700" x="42" y="274">✅ 语义自包含，可直接向量检索</text>
+<text fill="#3d454e" font-size="9" x="42" y="292">"XX-A 保养周期多久" 能直接命中</text>
+<text fill="#c8602f" font-size="9" font-weight="700" x="42" y="316">❌ 丢失表格结构</text>
+<text fill="#3d454e" font-size="9" x="42" y="334">"这款车比另一款贵多少" 这类对比问题</text>
+<text fill="#3d454e" font-size="9" x="42" y="348">需要跨行计算，文本形态不友好</text>
+<!-- HTML 模式 -->
+<rect fill="#fdf6e8" height="196" rx="8" stroke="#ecdcb8" width="380" x="436" y="166"></rect>
+<text fill="#b07a14" font-size="10.5" font-weight="700" x="454" y="188">模式 2 · HTML 表格</text>
+<text fill="#6b747f" font-size="9" x="454" y="206">保留 &lt;table&gt; 结构，按 chunkSize 分块</text>
+<rect fill="#fff" height="52" rx="4" stroke="#e3ded6" width="344" x="454" y="216"></rect>
+<text fill="#3d454e" font-family="monospace" font-size="8" x="466" y="232">&lt;table&gt;&lt;tr&gt;&lt;th&gt;车型&lt;/th&gt;&lt;th&gt;保养周期&lt;/th&gt;…</text>
+<text fill="#3d454e" font-family="monospace" font-size="8" x="466" y="246">&lt;tr&gt;&lt;td&gt;XX-A&lt;/td&gt;…</text>
+<text fill="#6b747f" font-family="monospace" font-size="8" x="466" y="260">每个分块自动携带表头</text>
+<text fill="#2f7d5d" font-size="9" font-weight="700" x="454" y="288">✅ 保留结构，LLM 能理解对比关系</text>
+<text fill="#3d454e" font-size="9" x="454" y="306">适合"参数对比""表格解读"类问题</text>
+<text fill="#c8602f" font-size="9" font-weight="700" x="454" y="330">❌ 行级完整性铁律</text>
+<text fill="#3d454e" font-size="9" x="454" y="346">同一行绝不拆到两个分片，即使超过 chunkSize</text>
+<!-- 底部 -->
+<rect fill="none" height="0" width="792" x="24" y="374"></rect>
+</svg>

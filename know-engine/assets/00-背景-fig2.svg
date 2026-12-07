@@ -1,0 +1,142 @@
+<svg font-family="-apple-system,PingFang SC,sans-serif" viewBox="0 0 900 760" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<marker id="a1" markerHeight="8" markerWidth="8" orient="auto" refX="6.5" refY="4">
+<path d="M0,1 L6.5,4 L0,7 Z" fill="#6b747f"></path>
+</marker>
+<marker id="a1b" markerHeight="8" markerWidth="8" orient="auto" refX="6.5" refY="4">
+<path d="M0,1 L6.5,4 L0,7 Z" fill="#2c6bb0"></path>
+</marker>
+<marker id="a1g" markerHeight="8" markerWidth="8" orient="auto" refX="6.5" refY="4">
+<path d="M0,1 L6.5,4 L0,7 Z" fill="#2f7d5d"></path>
+</marker>
+</defs>
+<!-- 顶部：两条链路标识 -->
+<rect fill="#eef4fb" height="28" rx="14" stroke="#cfe0f2" width="410" x="30" y="14"></rect>
+<text fill="#2c6bb0" font-size="11.5" font-weight="700" text-anchor="middle" x="235" y="33">链 路 A · 检索问答（Query Path · 在线）</text>
+<rect fill="#fdf6e8" height="28" rx="14" stroke="#ecdcb8" width="410" x="460" y="14"></rect>
+<text fill="#b07a14" font-size="11.5" font-weight="700" text-anchor="middle" x="665" y="33">链 路 B · 知识入库（Ingestion Path · 离线）</text>
+<!-- ===== 入口层 ===== -->
+<rect fill="#f5f3ef" height="66" rx="9" stroke="#e3ded6" width="840" x="30" y="56"></rect>
+<text fill="#6b747f" font-family="monospace" font-size="10" letter-spacing="1" x="46" y="76">入口层</text>
+<rect fill="#fff" height="32" rx="5" stroke="#e3ded6" width="150" x="46" y="82"></rect>
+<text fill="#3d454e" font-size="10.5" text-anchor="middle" x="121" y="102">Web 聊天（SSE）</text>
+<rect fill="#fff" height="32" rx="5" stroke="#e3ded6" width="140" x="206" y="82"></rect>
+<text fill="#3d454e" font-size="10.5" text-anchor="middle" x="276" y="102">钉钉机器人</text>
+<rect fill="#fff" height="32" rx="5" stroke="#e3ded6" width="160" x="356" y="82"></rect>
+<text fill="#3d454e" font-size="10.5" text-anchor="middle" x="436" y="102">管理后台 / upload</text>
+<rect fill="#fff" height="32" rx="5" stroke="#e3ded6" width="150" x="540" y="82"></rect>
+<text fill="#3d454e" font-size="10.5" text-anchor="middle" x="615" y="102">文档上传</text>
+<rect fill="#fff" height="32" rx="5" stroke="#e3ded6" width="150" x="700" y="82"></rect>
+<text fill="#3d454e" font-size="10.5" text-anchor="middle" x="775" y="102">切片/向量化触发</text>
+<!-- 箭头 -->
+<path d="M235,122 L235,140" marker-end="url(#a1b)" stroke="#2c6bb0" stroke-width="1.4"></path>
+<path d="M665,122 L665,140" marker-end="url(#a1)" stroke="#b07a14" stroke-width="1.4"></path>
+<!-- ===== 链路 A：检索 ===== -->
+<rect fill="#eef4fb" fill-opacity=".45" height="330" rx="9" stroke="#cfe0f2" width="410" x="30" y="144"></rect>
+<text fill="#2c6bb0" font-family="monospace" font-size="10" letter-spacing="1" x="46" y="164">A · 检索问答链路</text>
+<rect fill="#fff" height="40" rx="6" stroke="#cfe0f2" width="378" x="46" y="174"></rect>
+<text fill="#2c6bb0" font-size="10.5" font-weight="700" x="60" y="191">① 意图识别</text>
+<text fill="#6b747f" font-size="9.5" x="60" y="206">LLM 判断：相关？意图？实体？（6 类意图）</text>
+<path d="M235,214 L235,230" marker-end="url(#a1)" stroke="#6b747f" stroke-width="1.2"></path>
+<g font-size="9">
+<rect fill="#f5f3ef" height="30" rx="5" stroke="#e3ded6" width="170" x="46" y="234"></rect>
+<text fill="#6b747f" text-anchor="middle" x="131" y="253">不相关 → 通用对话</text>
+<rect fill="#fff" height="30" rx="5" stroke="#cfe0f2" width="184" x="240" y="234"></rect>
+<text fill="#2c6bb0" text-anchor="middle" x="332" y="253">相关 → 继续 RAG</text>
+</g>
+<path d="M332,264 L332,280" marker-end="url(#a1b)" stroke="#2c6bb0" stroke-width="1.2"></path>
+<rect fill="#fff" height="36" rx="6" stroke="#cfe0f2" width="378" x="46" y="284"></rect>
+<text fill="#2c6bb0" font-size="10.5" font-weight="700" x="60" y="300">② 查询改写</text>
+<text fill="#6b747f" font-size="9.5" x="60" y="314">4 维策略：简洁 / 抽象 / 纠错 / 车型标准化</text>
+<path d="M235,320 L235,334" marker-end="url(#a1)" stroke="#6b747f" stroke-width="1.2"></path>
+<rect fill="#fff" height="36" rx="6" stroke="#cfe0f2" width="378" x="46" y="338"></rect>
+<text fill="#2c6bb0" font-size="10.5" font-weight="700" x="60" y="354">③ 查询路由</text>
+<text fill="#6b747f" font-size="9.5" x="60" y="368">LLM 决策：knowledge_base / relational_db / graph_db</text>
+<!-- 三路分支 -->
+<path d="M235,374 L235,388" stroke="#6b747f" stroke-width="1.2"></path>
+<line stroke="#6b747f" stroke-width="1.2" x1="100" x2="370" y1="388" y2="388"></line>
+<line marker-end="url(#a1b)" stroke="#2c6bb0" stroke-width="1.2" x1="100" x2="100" y1="388" y2="398"></line>
+<line marker-end="url(#a1)" stroke="#b07a14" stroke-width="1.2" x1="235" x2="235" y1="388" y2="398"></line>
+<line marker-end="url(#a1g)" stroke="#2f7d5d" stroke-width="1.2" x1="370" x2="370" y1="388" y2="398"></line>
+<g font-size="8.5">
+<rect fill="#fff" height="38" rx="4" stroke="#cfe0f2" width="108" x="46" y="402"></rect>
+<text fill="#2c6bb0" font-weight="700" text-anchor="middle" x="100" y="418">ES 检索</text>
+<text fill="#98a1ac" text-anchor="middle" x="100" y="432">向量+全文+父分段</text>
+<rect fill="#fff" height="38" rx="4" stroke="#ecdcb8" width="146" x="162" y="402"></rect>
+<text fill="#b07a14" font-weight="700" text-anchor="middle" x="235" y="418">Text2SQL</text>
+<text fill="#98a1ac" text-anchor="middle" x="235" y="432">LLM→SQL→JDBC</text>
+<rect fill="#fff" height="38" rx="4" stroke="#c9e6d9" width="108" x="316" y="402"></rect>
+<text fill="#2f7d5d" font-weight="700" text-anchor="middle" x="370" y="418">Text2Cypher</text>
+<text fill="#98a1ac" text-anchor="middle" x="370" y="432">LLM→Cypher→Neo4j</text>
+</g>
+<!-- 汇合 -->
+<path d="M100,440 L100,452 L235,452" opacity=".6" stroke="#6b747f" stroke-width="1"></path>
+<path d="M370,440 L370,452 L235,452" opacity=".6" stroke="#6b747f" stroke-width="1"></path>
+<path d="M235,452 L235,464" marker-end="url(#a1)" stroke="#6b747f" stroke-width="1.2"></path>
+<rect fill="none" height="0" rx="0" width="378" x="46" y="468"></rect>
+<!-- ===== 链路 B：入库 ===== -->
+<rect fill="#fdf6e8" fill-opacity=".45" height="330" rx="9" stroke="#ecdcb8" width="410" x="460" y="144"></rect>
+<text fill="#b07a14" font-family="monospace" font-size="10" letter-spacing="1" x="476" y="164">B · 知识入库链路</text>
+<rect fill="#fff" height="36" rx="6" stroke="#ecdcb8" width="378" x="476" y="174"></rect>
+<text fill="#b07a14" font-size="10.5" font-weight="700" x="490" y="190">① 格式转换</text>
+<text fill="#6b747f" font-size="9.5" x="490" y="204">PDF(MinerU) / Word / Excel / MD / TXT</text>
+<path d="M665,210 L665,224" marker-end="url(#a1)" stroke="#b07a14" stroke-width="1.2"></path>
+<rect fill="#fff" height="36" rx="6" stroke="#ecdcb8" width="378" x="476" y="228"></rect>
+<text fill="#b07a14" font-size="10.5" font-weight="700" x="490" y="244">② 智能切片</text>
+<text fill="#6b747f" font-size="9.5" x="490" y="258">工厂模式 5 策略：TITLE / SMART / LENGTH / REGEX / SEPARATOR</text>
+<path d="M665,264 L665,278" marker-end="url(#a1)" stroke="#b07a14" stroke-width="1.2"></path>
+<rect fill="#fff" height="36" rx="6" stroke="#ecdcb8" width="378" x="476" y="282"></rect>
+<text fill="#b07a14" font-size="10.5" font-weight="700" x="490" y="298">③ 向量化</text>
+<text fill="#6b747f" font-size="9.5" x="490" y="312">text-embedding-v4 → 1536 维（父分段跳过）</text>
+<path d="M665,318 L665,332" marker-end="url(#a1)" stroke="#b07a14" stroke-width="1.2"></path>
+<rect fill="#fff" height="36" rx="6" stroke="#ecdcb8" width="378" x="476" y="336"></rect>
+<text fill="#b07a14" font-size="10.5" font-weight="700" x="490" y="352">④ ES 索引</text>
+<text fill="#6b747f" font-size="9.5" x="490" y="366">KNN + 全文 + 元数据（父/兄弟/版本/权限）</text>
+<rect fill="#f5f3ef" height="54" rx="6" stroke="#e3ded6" stroke-dasharray="4,3" width="378" x="476" y="386"></rect>
+<text fill="#6b747f" font-size="10" font-weight="700" x="490" y="404">编排方式：Spring Event 事件驱动</text>
+<text fill="#6b747f" font-size="9.5" x="490" y="420">ConvertedEvent → 触发切片 → ChunkedEvent → 触发向量化</text>
+<text fill="#98a1ac" font-size="9" x="490" y="434">+ XXL-Job 补偿兜底 + @DistributeLock 防并发</text>
+<!-- 链路 A 的下半部分（Rerank + 生成） -->
+<path d="M235,468 L235,484" marker-end="url(#a1)" stroke="#6b747f" stroke-width="1.2"></path>
+<rect fill="#eef4fb" fill-opacity=".45" height="108" rx="9" stroke="#cfe0f2" width="410" x="30" y="488"></rect>
+<text fill="#2c6bb0" font-family="monospace" font-size="10" letter-spacing="1" x="46" y="508">A · 检索问答链路（续）</text>
+<rect fill="#fff" height="34" rx="6" stroke="#cfe0f2" width="378" x="46" y="518"></rect>
+<text fill="#2c6bb0" font-size="10.5" font-weight="700" x="60" y="534">④ Rerank + 聚合</text>
+<text fill="#6b747f" font-size="9.5" x="60" y="547">BGE 本地重排 · RRF 融合 · 结构化结果透传</text>
+<path d="M235,552 L235,562" marker-end="url(#a1)" stroke="#6b747f" stroke-width="1.2"></path>
+<rect fill="#fff" height="34" rx="6" stroke="#cfe0f2" width="378" x="46" y="566"></rect>
+<text fill="#2c6bb0" font-size="10.5" font-weight="700" x="60" y="582">⑤ 流式生成</text>
+<text fill="#6b747f" font-size="9.5" x="60" y="595">动态 Prompt · SSE 四类事件 · 引用溯源</text>
+<!-- 链路 B 的存储 -->
+<rect fill="#fdf6e8" fill-opacity=".45" height="108" rx="9" stroke="#ecdcb8" width="410" x="460" y="488"></rect>
+<text fill="#b07a14" font-family="monospace" font-size="10" letter-spacing="1" x="476" y="508">B · 产出物</text>
+<rect fill="#fff" height="60" rx="5" stroke="#ecdcb8" width="180" x="476" y="518"></rect>
+<text fill="#b07a14" font-size="10" font-weight="700" text-anchor="middle" x="566" y="538">knowledge_segment</text>
+<text fill="#6b747f" font-size="9" text-anchor="middle" x="566" y="554">切片文本 + metadata</text>
+<text fill="#98a1ac" font-size="8.5" text-anchor="middle" x="566" y="568">Snowflake chunkId</text>
+<rect fill="#fff" height="60" rx="5" stroke="#ecdcb8" width="188" x="666" y="518"></rect>
+<text fill="#b07a14" font-size="10" font-weight="700" text-anchor="middle" x="760" y="538">ES index</text>
+<text fill="#6b747f" font-size="9" text-anchor="middle" x="760" y="554">vector + content + meta</text>
+<text fill="#98a1ac" font-size="8.5" text-anchor="middle" x="760" y="568">KNN 可检索</text>
+<!-- ===== 存储层 ===== -->
+<path d="M450,640 L450,660" marker-end="url(#a1)" stroke="#6b747f" stroke-width="1.3"></path>
+<rect fill="#f5f3ef" height="80" rx="9" stroke="#e3ded6" width="840" x="30" y="664"></rect>
+<text fill="#6b747f" font-family="monospace" font-size="10" letter-spacing="1" x="46" y="684">存储与基础设施层</text>
+<g font-size="9.5">
+<rect fill="#fff" height="38" rx="5" stroke="#e3ded6" width="150" x="46" y="694"></rect>
+<text fill="#3d454e" font-weight="600" text-anchor="middle" x="121" y="710">Elasticsearch</text>
+<text fill="#98a1ac" text-anchor="middle" x="121" y="724">向量 / 全文 / 混合</text>
+<rect fill="#fff" height="38" rx="5" stroke="#e3ded6" width="150" x="206" y="694"></rect>
+<text fill="#3d454e" font-weight="600" text-anchor="middle" x="281" y="710">MySQL</text>
+<text fill="#98a1ac" text-anchor="middle" x="281" y="724">业务 / 切片 / 会话</text>
+<rect fill="#fff" height="38" rx="5" stroke="#e3ded6" width="150" x="366" y="694"></rect>
+<text fill="#3d454e" font-weight="600" text-anchor="middle" x="441" y="710">Neo4j</text>
+<text fill="#98a1ac" text-anchor="middle" x="441" y="724">车型 / 故障图谱</text>
+<rect fill="#fff" height="38" rx="5" stroke="#e3ded6" width="150" x="526" y="694"></rect>
+<text fill="#3d454e" font-weight="600" text-anchor="middle" x="601" y="710">Redis</text>
+<text fill="#98a1ac" text-anchor="middle" x="601" y="724">三级缓存 / 分布式锁</text>
+<rect fill="#fff" height="38" rx="5" stroke="#e3ded6" width="170" x="686" y="694"></rect>
+<text fill="#3d454e" font-weight="600" text-anchor="middle" x="771" y="710">MinIO + XXL-Job</text>
+<text fill="#98a1ac" text-anchor="middle" x="771" y="724">文档存储 / 补偿调度</text>
+</g>
+</svg>

@@ -1,0 +1,92 @@
+<svg font-family="-apple-system,PingFang SC,sans-serif" viewBox="0 0 900 660" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<marker id="d1" markerHeight="7.5" markerWidth="7.5" orient="auto" refX="6" refY="3.75">
+<path d="M0,1 L6,3.75 L0,6.5 Z" fill="#6b747f"></path>
+</marker>
+<marker id="d1b" markerHeight="7.5" markerWidth="7.5" orient="auto" refX="6" refY="3.75">
+<path d="M0,1 L6,3.75 L0,6.5 Z" fill="#2c6bb0"></path>
+</marker>
+<marker id="d1g" markerHeight="7.5" markerWidth="7.5" orient="auto" refX="6" refY="3.75">
+<path d="M0,1 L6,3.75 L0,6.5 Z" fill="#2f7d5d"></path>
+</marker>
+</defs>
+<!-- headers -->
+<g font-size="10.5">
+<rect fill="#eef4fb" height="30" rx="6" stroke="#cfe0f2" width="96" x="16" y="10"></rect>
+<text fill="#2c6bb0" text-anchor="middle" x="64" y="30">浏览器</text>
+<rect fill="#f4f0fb" height="30" rx="6" stroke="#ddd2f2" width="104" x="136" y="10"></rect>
+<text fill="#6f4fa8" text-anchor="middle" x="188" y="30">Controller</text>
+<rect fill="#f4f0fb" height="30" rx="6" stroke="#ddd2f2" width="126" x="264" y="10"></rect>
+<text fill="#6f4fa8" text-anchor="middle" x="327" y="30">Pipeline</text>
+<rect fill="#f4f0fb" height="30" rx="6" stroke="#ddd2f2" width="112" x="414" y="10"></rect>
+<text fill="#6f4fa8" text-anchor="middle" x="470" y="30">IntentRouter</text>
+<rect fill="#eef7f2" height="30" rx="6" stroke="#c9e6d9" width="112" x="550" y="10"></rect>
+<text fill="#2f7d5d" text-anchor="middle" x="606" y="30">MasterAgent</text>
+<rect fill="#eef7f2" height="30" rx="6" stroke="#c9e6d9" width="100" x="686" y="10"></rect>
+<text fill="#2f7d5d" text-anchor="middle" x="736" y="30">子 Agent</text>
+<rect fill="#fdf6e8" height="30" rx="6" stroke="#ecdcb8" width="86" x="810" y="10"></rect>
+<text fill="#b07a14" text-anchor="middle" x="853" y="30">Redis</text>
+</g>
+<!-- lifelines -->
+<g stroke="#e3ded6" stroke-dasharray="3,4" stroke-width="1">
+<line x1="64" x2="64" y1="40" y2="620"></line>
+<line x1="188" x2="188" y1="40" y2="620"></line>
+<line x1="327" x2="327" y1="40" y2="620"></line>
+<line x1="470" x2="470" y1="40" y2="620"></line>
+<line x1="606" x2="606" y1="40" y2="620"></line>
+<line x1="736" x2="736" y1="40" y2="620"></line>
+<line x1="853" x2="853" y1="40" y2="620"></line>
+</g>
+<g font-family="monospace" font-size="9.5">
+<!-- 1 -->
+<line marker-end="url(#d1b)" stroke="#2c6bb0" stroke-width="1.4" x1="64" x2="184" y1="64" y2="64"></line>
+<text fill="#2c6bb0" x="70" y="58">1. POST /chat (SSE)</text>
+<!-- 2 -->
+<line marker-end="url(#d1)" stroke="#6b747f" stroke-width="1.2" x1="188" x2="323" y1="92" y2="92"></line>
+<text fill="#3d454e" x="194" y="86">2. 建立 SSE 连接</text>
+<!-- 3 -->
+<rect fill="#fdf3ee" height="24" rx="4" stroke="#f0cdbb" width="26" x="314" y="102"></rect>
+<text fill="#c8602f" font-size="9" text-anchor="middle" x="327" y="119">3</text>
+<text fill="#3d454e" x="348" y="119">ThreadLocal 绑定 userId / sessionId</text>
+<!-- 4 -->
+<line marker-end="url(#d1)" stroke="#6b747f" stroke-width="1.2" x1="327" x2="466" y1="144" y2="144"></line>
+<text fill="#3d454e" x="333" y="138">4. L0/L1/L2 快识别</text>
+<!-- 5 self -->
+<rect fill="#f4f0fb" height="42" rx="4" stroke="#ddd2f2" width="24" x="462" y="154"></rect>
+<text fill="#6f4fa8" font-size="9" text-anchor="middle" x="474" y="180">5</text>
+<text fill="#6b747f" x="494" y="170">命中→短路</text>
+<text fill="#98a1ac" x="494" y="184">未命中→改写→L3</text>
+<!-- 6 -->
+<path d="M470,198 L470,212 L331,212" fill="none" marker-end="url(#d1)" stroke="#6b747f" stroke-dasharray="3,2" stroke-width="1.2"></path>
+<text fill="#6b747f" x="356" y="208">6. 返回意图</text>
+<!-- 7 -->
+<line marker-end="url(#d1g)" stroke="#2f7d5d" stroke-width="1.4" x1="327" x2="602" y1="236" y2="236"></line>
+<text fill="#2f7d5d" x="333" y="230">7. 派发 MasterAgent（prototype 新建）</text>
+<!-- 8 -->
+<line marker-end="url(#d1)" stroke="#b07a14" stroke-dasharray="3,2" stroke-width="1.2" x1="606" x2="849" y1="262" y2="262"></line>
+<text fill="#b07a14" x="612" y="256">8. 加载会话快照 + 长期记忆</text>
+<!-- 9 loop -->
+<rect fill="#eef7f2" fill-opacity=".4" height="230" rx="8" stroke="#c9e6d9" stroke-dasharray="4,3" width="300" x="586" y="274"></rect>
+<text fill="#2f7d5d" font-family="monospace" font-size="9" x="596" y="290">9. ReAct LOOP</text>
+<line marker-end="url(#d1g)" stroke="#2f7d5d" stroke-width="1.3" x1="606" x2="732" y1="306" y2="306"></line>
+<text fill="#2f7d5d" x="616" y="300">9a. 调子 Agent（作为 Tool）</text>
+<line marker-end="url(#d1)" stroke="#6b747f" stroke-dasharray="3,2" stroke-width="1.1" x1="736" x2="610" y1="332" y2="332"></line>
+<text fill="#3d454e" x="626" y="326">9b. 返回结果</text>
+<rect fill="#fdf6e8" height="24" rx="4" stroke="#ecdcb8" width="280" x="596" y="344"></rect>
+<text fill="#b07a14" x="604" y="360">9c. Hook 介入：压缩 / 统计 / 熔断</text>
+<path d="M606,382 L606,396 L578,396 L578,306 L602,306" fill="none" stroke="#2f7d5d" stroke-dasharray="4,3" stroke-width="1.1"></path>
+<text fill="#98a1ac" x="582" y="414">循环直到无需调用</text>
+<rect fill="#eef7f2" height="24" rx="4" stroke="#c9e6d9" width="280" x="596" y="430"></rect>
+<text fill="#2f7d5d" x="604" y="446">9d. 会话快照写回 Redis</text>
+<!-- 10 -->
+<path d="M606,512 L331,512" fill="none" marker-end="url(#d1g)" stroke="#2f7d5d" stroke-width="1.4"></path>
+<text fill="#2f7d5d" x="380" y="506">10. 最终回复</text>
+<!-- 11 -->
+<path d="M327,542 L188,542 L188,556 L68,556" fill="none" marker-end="url(#d1b)" stroke="#2c6bb0" stroke-width="1.4"></path>
+<text fill="#2c6bb0" x="196" y="536">11. 逐段 SSE 推送</text>
+<!-- 12 -->
+<rect fill="#eef4fb" height="24" rx="4" stroke="#cfe0f2" width="26" x="48" y="574"></rect>
+<text fill="#2c6bb0" font-size="9" text-anchor="middle" x="61" y="591">12</text>
+<text fill="#3d454e" x="82" y="591">前端流式渲染，Agent 边想边说</text>
+</g>
+</svg>

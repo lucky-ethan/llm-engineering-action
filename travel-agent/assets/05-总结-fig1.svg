@@ -1,0 +1,50 @@
+<svg font-family="-apple-system,PingFang SC,sans-serif" viewBox="0 0 860 620" xmlns="http://www.w3.org/2000/svg">
+<!-- 竖线 -->
+<line stroke="#e3ded6" stroke-width="2" x1="86" x2="86" y1="30" y2="580"></line>
+<!-- W1 -->
+<circle cx="86" cy="48" fill="#2f7d5d" r="7"></circle>
+<text fill="#1d2126" font-size="12.5" font-weight="700" x="110" y="44">第 1 周 · 最简 ReAct 循环</text>
+<text fill="#6b747f" font-size="11" x="110" y="62">只有 LLM + 2 个 echo 工具</text>
+<rect fill="#eef7f2" height="26" rx="5" stroke="#c9e6d9" width="700" x="110" y="70"></rect>
+<text fill="#2f7d5d" font-size="10.5" x="122" y="87">验收：问"北京天气"能触发工具调用并正确总结</text>
+<!-- W2 -->
+<circle cx="86" cy="120" fill="#2f7d5d" r="7"></circle>
+<text fill="#1d2126" font-size="12.5" font-weight="700" x="110" y="116">第 2 周 · 接入业务层 + Tools</text>
+<text fill="#6b747f" font-size="11" x="110" y="134">写 3~5 个真实工具，业务层保持纯 CRUD</text>
+<rect fill="#eef7f2" height="26" rx="5" stroke="#c9e6d9" width="700" x="110" y="142"></rect>
+<text fill="#2f7d5d" font-size="10.5" x="122" y="159">验收：删掉 agent 包，business 能编译通过</text>
+<!-- W3 -->
+<circle cx="86" cy="192" fill="#2c6bb0" r="7"></circle>
+<text fill="#1d2126" font-size="12.5" font-weight="700" x="110" y="188">第 3 周 · Master + 2 个子 Agent</text>
+<text fill="#6b747f" font-size="11" x="110" y="206">用 subAgent 注册，验证路由能正确分发</text>
+<rect fill="#eef4fb" height="26" rx="5" stroke="#cfe0f2" width="700" x="110" y="214"></rect>
+<text fill="#2c6bb0" font-size="10.5" x="122" y="231">验收：说"帮我订酒店"能路由到 booking 而非 plan</text>
+<!-- W4 -->
+<circle cx="86" cy="264" fill="#2c6bb0" r="7"></circle>
+<text fill="#1d2126" font-size="12.5" font-weight="700" x="110" y="260">第 4 周 · SSE + 会话持久化</text>
+<text fill="#6b747f" font-size="11" x="110" y="278">让用户看到过程，断线能恢复</text>
+<rect fill="#eef4fb" height="26" rx="5" stroke="#cfe0f2" width="700" x="110" y="286"></rect>
+<text fill="#2c6bb0" font-size="10.5" x="122" y="303">验收：聊到一半重启服务，重连后能继续</text>
+<!-- W5 -->
+<circle cx="86" cy="336" fill="#b07a14" r="7"></circle>
+<text fill="#1d2126" font-size="12.5" font-weight="700" x="110" y="332">第 5 周 · P0 缓存 + L1 意图路由</text>
+<text fill="#6b747f" font-size="11" x="110" y="350">先做零风险省钱的事，再加快路径</text>
+<rect fill="#fdf6e8" height="26" rx="5" stroke="#ecdcb8" width="700" x="110" y="358"></rect>
+<text fill="#b07a14" font-size="10.5" x="122" y="375">验收：缓存命中率 &gt; 60%，L1 命中率 &gt; 40%</text>
+<!-- W6 -->
+<circle cx="86" cy="408" fill="#b07a14" r="7"></circle>
+<text fill="#1d2126" font-size="12.5" font-weight="700" x="110" y="404">第 6 周 · Hook 体系</text>
+<text fill="#6b747f" font-size="11" x="110" y="422">按挂载点逐个加，每加一个验证一次</text>
+<rect fill="#fdf6e8" height="26" rx="5" stroke="#ecdcb8" width="700" x="110" y="430"></rect>
+<text fill="#b07a14" font-size="10.5" x="122" y="447">验收：每个 Hook 都能单独开关</text>
+<!-- W7 -->
+<circle cx="86" cy="480" fill="#6f4fa8" r="7"></circle>
+<text fill="#1d2126" font-size="12.5" font-weight="700" x="110" y="476">第 7 周 · 熔断 + 上下文压缩</text>
+<rect fill="#f4f0fb" height="26" rx="5" stroke="#ddd2f2" width="700" x="110" y="492"></rect>
+<text fill="#6f4fa8" font-size="10.5" x="122" y="509">验收：故意让一个工具持续报错，系统应自然降级而非卡死</text>
+<!-- W8 -->
+<circle cx="86" cy="546" fill="#6f4fa8" r="7"></circle>
+<text fill="#1d2126" font-size="12.5" font-weight="700" x="110" y="542">第 8 周 · 长期记忆 + L0/L2 路由</text>
+<rect fill="#f4f0fb" height="26" rx="5" stroke="#ddd2f2" width="700" x="110" y="554"></rect>
+<text fill="#6f4fa8" font-size="10.5" x="122" y="571">验收：说三次"我不坐红眼航班"，第四次推荐时不出现红眼</text>
+</svg>

@@ -1,0 +1,77 @@
+<svg font-family="-apple-system,PingFang SC,sans-serif" viewBox="0 0 880 480" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<marker id="f1" markerHeight="8" markerWidth="8" orient="auto" refX="6.5" refY="4">
+<path d="M0,1 L6.5,4 L0,7 Z" fill="#6f4fa8"></path>
+</marker>
+</defs>
+<rect fill="#fdf3ee" height="230" rx="10" stroke="#f0cdbb" width="240" x="20" y="30"></rect>
+<text fill="#c8602f" font-family="monospace" font-size="10.5" letter-spacing="1" x="36" y="52">Agent 实例（内存）</text>
+<text fill="#b8927a" font-size="9" x="36" y="68">进程重启即消失</text>
+<g font-size="9.5">
+<rect fill="#fff" height="26" rx="4" stroke="#f0cdbb" width="208" x="36" y="80"></rect>
+<text fill="#3d454e" text-anchor="middle" x="140" y="97">Message Memory</text>
+<rect fill="#fff" height="26" rx="4" stroke="#f0cdbb" width="208" x="36" y="114"></rect>
+<text fill="#3d454e" text-anchor="middle" x="140" y="131">PlanNotebook（多意图计划）</text>
+<rect fill="#fff" height="26" rx="4" stroke="#f0cdbb" width="208" x="36" y="148"></rect>
+<text fill="#3d454e" text-anchor="middle" x="140" y="165">待完成的工具调用</text>
+<rect fill="#fff" height="26" rx="4" stroke="#f0cdbb" width="208" x="36" y="182"></rect>
+<text fill="#3d454e" text-anchor="middle" x="140" y="199">当前活跃的子 Agent</text>
+<rect fill="#fff" height="26" rx="4" stroke="#f0cdbb" width="208" x="36" y="216"></rect>
+<text fill="#3d454e" text-anchor="middle" x="140" y="233">熔断器状态</text>
+</g>
+<path d="M260,145 L316,145" marker-end="url(#f1)" stroke="#6f4fa8" stroke-width="1.6"></path>
+<text fill="#6f4fa8" font-family="monospace" font-size="9.5" text-anchor="middle" x="288" y="136">save</text>
+<text fill="#98a1ac" font-size="8.5" text-anchor="middle" x="288" y="160">工具完成后</text>
+<rect fill="#eef7f2" height="230" rx="10" stroke="#c9e6d9" width="240" x="320" y="30"></rect>
+<text fill="#2f7d5d" font-family="monospace" font-size="10.5" letter-spacing="1" x="336" y="52">Redis（外置状态）</text>
+<text fill="#7ec4b4" font-size="9" x="336" y="68">跨实例 · 重启不丢</text>
+<g font-family="monospace" font-size="9">
+<rect fill="#fff" height="24" rx="4" stroke="#c9e6d9" width="208" x="336" y="80"></rect>
+<text fill="#2f7d5d" x="346" y="96">session:{id}:memory</text>
+<rect fill="#fff" height="24" rx="4" stroke="#c9e6d9" width="208" x="336" y="112"></rect>
+<text fill="#2f7d5d" x="346" y="128">session:{id}:plan</text>
+<rect fill="#fff" height="24" rx="4" stroke="#c9e6d9" width="208" x="336" y="144"></rect>
+<text fill="#2f7d5d" x="346" y="160">session:{id}:pendingTool</text>
+<rect fill="#fff" height="24" rx="4" stroke="#c9e6d9" width="208" x="336" y="176"></rect>
+<text fill="#2f7d5d" x="346" y="192">session:{id}:activeAgent</text>
+<rect fill="#fff" height="24" rx="4" stroke="#c9e6d9" width="208" x="336" y="208"></rect>
+<text fill="#2f7d5d" x="346" y="224">breaker:{tool}:state</text>
+</g>
+<path d="M560,145 L616,145" marker-end="url(#f1)" stroke="#6f4fa8" stroke-width="1.6"></path>
+<text fill="#6f4fa8" font-family="monospace" font-size="9.5" text-anchor="middle" x="588" y="136">load</text>
+<text fill="#98a1ac" font-size="8.5" text-anchor="middle" x="588" y="160">每次请求</text>
+<rect fill="#f4f0fb" height="230" rx="10" stroke="#ddd2f2" width="240" x="620" y="30"></rect>
+<text fill="#6f4fa8" font-family="monospace" font-size="10.5" letter-spacing="1" x="636" y="52">新建 Agent（prototype）</text>
+<text fill="#9a86c4" font-size="9" x="636" y="68">每请求新实例</text>
+<text fill="#3d454e" font-size="9.5" x="636" y="92">按状态决定 Agent 形态：</text>
+<rect fill="#fff" height="42" rx="4" stroke="#ddd2f2" width="208" x="636" y="102"></rect>
+<text fill="#6f4fa8" font-family="monospace" font-size="9" x="648" y="118">hasPlan ? 挂 PlanNotebook</text>
+<text fill="#6f4fa8" font-family="monospace" font-size="9" x="648" y="134">        : 不挂（无计划可恢复）</text>
+<text fill="#3d454e" font-size="9.5" x="636" y="166">恢复三件事：</text>
+<text fill="#6b747f" font-size="9" x="648" y="184">· 装载 memory 快照</text>
+<text fill="#6b747f" font-size="9" x="648" y="202">· 重挂熔断器状态</text>
+<text fill="#6b747f" font-size="9" x="648" y="220">· 恢复待完成工具调用</text>
+<line stroke="#e3ded6" x1="20" x2="860" y1="290" y2="290"></line>
+<text fill="#98a1ac" font-family="monospace" font-size="9.5" x="20" y="312">为什么必须"重建"而不是"复用"</text>
+<g font-size="9.5">
+<rect fill="#fdf6e8" height="76" rx="7" stroke="#ecdcb8" width="270" x="20" y="324"></rect>
+<text fill="#b07a14" font-weight="700" x="36" y="344">场景 1：服务重启</text>
+<text fill="#3d454e" x="36" y="362">内存全丢，不外置则</text>
+<text fill="#c8602f" x="36" y="378">用户进行中任务全部作废</text>
+<text fill="#98a1ac" font-size="8.5" x="36" y="394">→ 外置后可无缝续上</text>
+<rect fill="#fdf6e8" height="76" rx="7" stroke="#ecdcb8" width="270" x="305" y="324"></rect>
+<text fill="#b07a14" font-weight="700" x="321" y="344">场景 2：多实例负载均衡</text>
+<text fill="#3d454e" x="321" y="362">请求 A 打实例 1，</text>
+<text fill="#c8602f" x="321" y="378">请求 B 打实例 2 找不到上下文</text>
+<text fill="#98a1ac" font-size="8.5" x="321" y="394">→ 外置后任意实例可处理</text>
+<rect fill="#fdf6e8" height="76" rx="7" stroke="#ecdcb8" width="270" x="590" y="324"></rect>
+<text fill="#b07a14" font-weight="700" x="606" y="344">场景 3：用户换设备</text>
+<text fill="#3d454e" x="606" y="362">手机上说一半，</text>
+<text fill="#c8602f" x="606" y="378">换电脑看不到之前进度</text>
+<text fill="#98a1ac" font-size="8.5" x="606" y="394">→ 外置后跨设备可续</text>
+</g>
+<rect fill="#eef7f2" height="50" rx="8" stroke="#c9e6d9" width="840" x="20" y="418"></rect>
+<text fill="#2f7d5d" font-size="10" font-weight="700" x="36" y="438">核心取舍：</text>
+<text fill="#3d454e" font-size="10" x="106" y="438">Agent 实例变成"无状态计算单元"，所有状态在外部</text>
+<text fill="#6b747f" font-size="9.5" x="36" y="458">代价：每次请求要重建（有开销）。收益：服务可随意重启/扩容/迁移。LLM 调用耗时远大于重建开销，通常值得。</text>
+</svg>

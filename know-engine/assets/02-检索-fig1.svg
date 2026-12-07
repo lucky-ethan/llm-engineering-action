@@ -1,0 +1,93 @@
+<svg font-family="-apple-system,PingFang SC,sans-serif" viewBox="0 0 880 620" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<marker id="d1" markerHeight="8" markerWidth="8" orient="auto" refX="6.5" refY="4">
+<path d="M0,1 L6.5,4 L0,7 Z" fill="#6b747f"></path>
+</marker>
+<marker id="d1b" markerHeight="8" markerWidth="8" orient="auto" refX="6.5" refY="4">
+<path d="M0,1 L6.5,4 L0,7 Z" fill="#2c6bb0"></path>
+</marker>
+</defs>
+<!-- 输入 -->
+<rect fill="#f5f3ef" height="32" rx="16" stroke="#e3ded6" width="240" x="320" y="12"></rect>
+<text fill="#3d454e" font-size="11" text-anchor="middle" x="440" y="33">用户输入 + userId + conversationId</text>
+<line marker-end="url(#d1)" stroke="#6b747f" stroke-width="1.3" x1="440" x2="440" y1="44" y2="60"></line>
+<!-- 0. 异步标题 -->
+<rect fill="#f5f3ef" height="34" rx="6" stroke="#e3ded6" stroke-dasharray="4,3" width="250" x="600" y="64"></rect>
+<text fill="#6b747f" font-size="9.5" x="616" y="80">虚拟线程异步：生成会话标题</text>
+<text fill="#98a1ac" font-size="8.5" x="616" y="92">不阻塞主流程，失败保留临时标题</text>
+<path d="M440,78 L596,78" marker-end="url(#d1)" stroke="#98a1ac" stroke-dasharray="3,3" stroke-width="1"></path>
+<!-- 1. 意图识别 -->
+<rect fill="#eef4fb" height="66" rx="8" stroke="#cfe0f2" stroke-width="1.4" width="300" x="290" y="110"></rect>
+<text fill="#2c6bb0" font-size="11" font-weight="700" x="308" y="130">① 意图识别</text>
+<text fill="#3d454e" font-size="10" x="308" y="148">LLM → IntentRecognitionResult(Record)</text>
+<text fill="#6b747f" font-size="9.5" x="308" y="164">related? · intent? · entities?</text>
+<!-- 进度事件 -->
+<rect fill="#eef7f2" height="22" rx="11" stroke="#c9e6d9" width="250" x="600" y="126"></rect>
+<text fill="#2f7d5d" font-family="monospace" font-size="9" text-anchor="middle" x="725" y="141">[PROGRESS] 正在理解问题</text>
+<line marker-end="url(#d1)" stroke="#6b747f" stroke-width="1.3" x1="440" x2="440" y1="176" y2="192"></line>
+<!-- 分支：related -->
+<polygon fill="#f4f0fb" points="440,196 520,226 440,256 360,226" stroke="#ddd2f2"></polygon>
+<text fill="#6f4fa8" font-size="10.5" font-weight="700" text-anchor="middle" x="440" y="223">与业务相关？</text>
+<text fill="#98a1ac" font-size="8.5" text-anchor="middle" x="440" y="238">related</text>
+<!-- 不相关 -->
+<path d="M360,226 L250,226 L250,270" fill="none" marker-end="url(#d1)" stroke="#98a1ac" stroke-width="1.2"></path>
+<text fill="#98a1ac" font-family="monospace" font-size="9" x="296" y="219">否</text>
+<rect fill="#f5f3ef" height="40" rx="6" stroke="#e3ded6" width="180" x="160" y="274"></rect>
+<text fill="#6b747f" font-size="10" font-weight="700" text-anchor="middle" x="250" y="292">通用对话</text>
+<text fill="#98a1ac" font-size="9" text-anchor="middle" x="250" y="306">不检索，避免幻觉</text>
+<!-- 相关 -->
+<line marker-end="url(#d1b)" stroke="#2c6bb0" stroke-width="1.3" x1="440" x2="440" y1="256" y2="272"></line>
+<text fill="#2c6bb0" font-family="monospace" font-size="9" x="450" y="268">是</text>
+<!-- 2. 改写 -->
+<rect fill="#eef4fb" height="58" rx="8" stroke="#cfe0f2" width="300" x="290" y="276"></rect>
+<text fill="#2c6bb0" font-size="11" font-weight="700" x="308" y="296">② 查询改写</text>
+<text fill="#3d454e" font-size="10" x="308" y="312">简洁 / 抽象 / 纠错 / 车型标准化</text>
+<text fill="#98a1ac" font-size="9" x="308" y="326">改写结果虚拟线程异步回写 DB</text>
+<rect fill="#eef7f2" height="22" rx="11" stroke="#c9e6d9" width="250" x="600" y="294"></rect>
+<text fill="#2f7d5d" font-family="monospace" font-size="9" text-anchor="middle" x="725" y="309">[PROGRESS] 正在优化问题</text>
+<line marker-end="url(#d1)" stroke="#6b747f" stroke-width="1.3" x1="440" x2="440" y1="334" y2="350"></line>
+<!-- 3. 路由 -->
+<rect fill="#f4f0fb" height="52" rx="8" stroke="#ddd2f2" stroke-width="1.4" width="300" x="290" y="354"></rect>
+<text fill="#6f4fa8" font-size="11" font-weight="700" x="308" y="374">③ 查询路由</text>
+<text fill="#3d454e" font-size="10" x="308" y="390">{intent, strategy, confidence}</text>
+<text fill="#98a1ac" font-size="9" x="308" y="402">失败 → 空结果（不阻塞）</text>
+<rect fill="#eef7f2" height="22" rx="11" stroke="#c9e6d9" width="250" x="600" y="368"></rect>
+<text fill="#2f7d5d" font-family="monospace" font-size="9" text-anchor="middle" x="725" y="383">[PROGRESS] 正在选择数据源</text>
+<!-- 三分支 -->
+<line stroke="#6b747f" stroke-width="1.2" x1="440" x2="440" y1="406" y2="420"></line>
+<line stroke="#6b747f" stroke-width="1.2" x1="150" x2="730" y1="420" y2="420"></line>
+<line marker-end="url(#d1b)" stroke="#2c6bb0" stroke-width="1.2" x1="150" x2="150" y1="420" y2="438"></line>
+<line marker-end="url(#d1)" stroke="#b07a14" stroke-width="1.2" x1="440" x2="440" y1="420" y2="438"></line>
+<line marker-end="url(#d1)" stroke="#2f7d5d" stroke-width="1.2" x1="730" x2="730" y1="420" y2="438"></line>
+<!-- 三个检索器 -->
+<g>
+<rect fill="#fff" height="86" rx="7" stroke="#cfe0f2" width="208" x="46" y="442"></rect>
+<text fill="#2c6bb0" font-size="10.5" font-weight="700" text-anchor="middle" x="150" y="462">ES ContentRetriever</text>
+<text fill="#6b747f" font-size="9" text-anchor="middle" x="150" y="480">KNN / 全文 / 混合</text>
+<text fill="#6b747f" font-size="9" text-anchor="middle" x="150" y="496">命中子分段 → 回溯父分段</text>
+<text fill="#6b747f" font-size="9" text-anchor="middle" x="150" y="512">补全兄弟分段</text>
+<text fill="#98a1ac" font-size="8" text-anchor="middle" x="150" y="524">skipRerank = false</text>
+<rect fill="#fff" height="86" rx="7" stroke="#ecdcb8" width="208" x="336" y="442"></rect>
+<text fill="#b07a14" font-size="10.5" font-weight="700" text-anchor="middle" x="440" y="462">SQL Retriever</text>
+<text fill="#6b747f" font-size="9" text-anchor="middle" x="440" y="480">读 table_meta → LLM 生成 SQL</text>
+<text fill="#6b747f" font-size="9" text-anchor="middle" x="440" y="496">JDBC 执行 → 结果转自然语言</text>
+<text fill="#6b747f" font-size="9" text-anchor="middle" x="440" y="512">注入当前日期等上下文</text>
+<text fill="#c8602f" font-size="8" font-weight="700" text-anchor="middle" x="440" y="524">skipRerank = true</text>
+<rect fill="#fff" height="86" rx="7" stroke="#c9e6d9" width="208" x="626" y="442"></rect>
+<text fill="#2f7d5d" font-size="10.5" font-weight="700" text-anchor="middle" x="730" y="462">Cypher Retriever</text>
+<text fill="#6b747f" font-size="9" text-anchor="middle" x="730" y="480">读 Neo4j Schema → 生成 Cypher</text>
+<text fill="#6b747f" font-size="9" text-anchor="middle" x="730" y="496">执行失败 → 降级回退 ES</text>
+<text fill="#6b747f" font-size="9" text-anchor="middle" x="730" y="512">返回实体关系路径</text>
+<text fill="#c8602f" font-size="8" font-weight="700" text-anchor="middle" x="730" y="524">skipRerank = true</text>
+</g>
+<!-- 汇合 -->
+<path d="M150,528 L150,544 L440,544" opacity=".6" stroke="#6b747f" stroke-width="1"></path>
+<path d="M730,528 L730,544 L440,544" opacity=".6" stroke="#6b747f" stroke-width="1"></path>
+<path d="M440,528 L440,556" marker-end="url(#d1)" stroke="#6b747f" stroke-width="1.3"></path>
+<!-- 4. 聚合 -->
+<rect fill="#f4f0fb" height="46" rx="8" stroke="#ddd2f2" stroke-width="1.4" width="340" x="270" y="558"></rect>
+<text fill="#6f4fa8" font-size="10.5" font-weight="700" text-anchor="middle" x="440" y="576">④ Hybrid 聚合 + Rerank</text>
+<text fill="#6b747f" font-size="9" text-anchor="middle" x="440" y="592">结构化透传在前 · 非结构化 BGE 重排在后</text>
+<rect fill="#eef7f2" height="22" rx="11" stroke="#c9e6d9" width="250" x="600" y="570"></rect>
+<text fill="#2f7d5d" font-family="monospace" font-size="9" text-anchor="middle" x="725" y="585">[PROGRESS] 正在筛选内容</text>
+</svg>

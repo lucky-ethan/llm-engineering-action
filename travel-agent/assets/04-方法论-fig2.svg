@@ -1,0 +1,76 @@
+<svg font-family="-apple-system,PingFang SC,sans-serif" viewBox="0 0 880 500" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<marker id="e2g" markerHeight="8" markerWidth="8" orient="auto" refX="6.5" refY="4">
+<path d="M0,1 L6.5,4 L0,7 Z" fill="#2f7d5d"></path>
+</marker>
+<marker id="e2r" markerHeight="8" markerWidth="8" orient="auto" refX="6.5" refY="4">
+<path d="M0,1 L6.5,4 L0,7 Z" fill="#c8602f"></path>
+</marker>
+<marker id="e2o" markerHeight="8" markerWidth="8" orient="auto" refX="6.5" refY="4">
+<path d="M0,1 L6.5,4 L0,7 Z" fill="#b07a14"></path>
+</marker>
+</defs>
+<!-- CLOSED -->
+<rect fill="#eef7f2" height="76" rx="10" stroke="#c9e6d9" stroke-width="1.5" width="180" x="30" y="80"></rect>
+<text fill="#2f7d5d" font-size="13.5" font-weight="700" text-anchor="middle" x="120" y="104">CLOSED</text>
+<text fill="#6b747f" font-size="10" text-anchor="middle" x="120" y="122">工具正常可用</text>
+<text fill="#98a1ac" font-family="monospace" font-size="9" text-anchor="middle" x="120" y="140">失败计数 = 0</text>
+<!-- OPEN -->
+<rect fill="#fdf3ee" height="76" rx="10" stroke="#f0cdbb" stroke-width="1.5" width="180" x="350" y="80"></rect>
+<text fill="#c8602f" font-size="13.5" font-weight="700" text-anchor="middle" x="440" y="104">OPEN</text>
+<text fill="#6b747f" font-size="10" text-anchor="middle" x="440" y="122">工具已从 Toolkit 移除</text>
+<text fill="#98a1ac" font-family="monospace" font-size="9" text-anchor="middle" x="440" y="140">状态存 Redis</text>
+<!-- HALF_OPEN -->
+<rect fill="#fdf6e8" height="76" rx="10" stroke="#ecdcb8" stroke-width="1.5" width="180" x="670" y="80"></rect>
+<text fill="#b07a14" font-size="13.5" font-weight="700" text-anchor="middle" x="760" y="104">HALF_OPEN</text>
+<text fill="#6b747f" font-size="10" text-anchor="middle" x="760" y="122">冷却期过，放行试探</text>
+<text fill="#98a1ac" font-family="monospace" font-size="9" text-anchor="middle" x="760" y="140">单次请求验证</text>
+<!-- transitions -->
+<path d="M210,118 L346,118" marker-end="url(#e2r)" stroke="#c8602f" stroke-width="1.6"></path>
+<text fill="#c8602f" font-family="monospace" font-size="10" text-anchor="middle" x="278" y="110">失败 × N</text>
+<text fill="#98a1ac" font-size="9" text-anchor="middle" x="278" y="132">PostActing 统计</text>
+<path d="M530,118 L666,118" marker-end="url(#e2o)" stroke="#b07a14" stroke-width="1.6"></path>
+<text fill="#b07a14" font-family="monospace" font-size="10" text-anchor="middle" x="598" y="110">冷却期过</text>
+<text fill="#98a1ac" font-size="9" text-anchor="middle" x="598" y="132">PreReasoning 判定</text>
+<path d="M760,80 L760,40 L120,40 L120,76" fill="none" marker-end="url(#e2g)" stroke="#2f7d5d" stroke-width="1.6"></path>
+<text fill="#2f7d5d" font-family="monospace" font-size="10" text-anchor="middle" x="440" y="33">试探成功 → 恢复</text>
+<path d="M670,156 L640,156 L640,180 L440,180 L440,160" fill="none" marker-end="url(#e2r)" stroke="#c8602f" stroke-width="1.6"></path>
+<text fill="#c8602f" font-family="monospace" font-size="10" text-anchor="middle" x="556" y="174">试探失败 → 重新 OPEN</text>
+<!-- 分隔 -->
+<line stroke="#e3ded6" x1="20" x2="860" y1="216" y2="216"></line>
+<text fill="#98a1ac" font-family="monospace" font-size="10" x="20" y="240">熔断触发后，两种做法的效果差异</text>
+<!-- 做法A -->
+<rect fill="#fdf3ee" height="196" rx="9" stroke="#f0cdbb" width="410" x="20" y="252"></rect>
+<text fill="#c8602f" font-size="11.5" font-weight="700" x="38" y="274">❌ 做法 A：返回错误信息</text>
+<rect fill="#fff" height="26" rx="4" stroke="#f0cdbb" width="150" x="38" y="286"></rect>
+<text fill="#3d454e" font-size="10" text-anchor="middle" x="113" y="303">LLM 收到"工具失败"</text>
+<line marker-end="url(#e2r)" stroke="#c8602f" stroke-width="1.2" x1="113" x2="113" y1="312" y2="328"></line>
+<rect fill="#fdf3ee" height="26" rx="4" stroke="#f0cdbb" width="150" x="38" y="332"></rect>
+<text fill="#c8602f" font-size="10" text-anchor="middle" x="113" y="349">再试一次</text>
+<line marker-end="url(#e2r)" stroke="#c8602f" stroke-width="1.2" x1="113" x2="113" y1="358" y2="374"></line>
+<rect fill="#fdf3ee" height="26" rx="4" stroke="#f0cdbb" width="150" x="38" y="378"></rect>
+<text fill="#c8602f" font-size="10" text-anchor="middle" x="113" y="395">又失败…</text>
+<text fill="#3d454e" font-size="10" x="206" y="300">工具仍在 Toolkit 里</text>
+<text fill="#6b747f" font-size="10" x="206" y="318">→ LLM 会反复选它</text>
+<text fill="#c8602f" font-size="10" font-weight="600" x="206" y="342">→ 浪费 maxIters 轮次</text>
+<text fill="#6b747f" font-size="10" x="206" y="360">→ 用户等待变长</text>
+<text fill="#6b747f" font-size="10" x="206" y="384">→ 可能烧光 15 轮还</text>
+<text fill="#6b747f" font-size="10" x="206" y="400">　 没出结果</text>
+<!-- 做法B -->
+<rect fill="#eef7f2" height="196" rx="9" stroke="#c9e6d9" width="410" x="450" y="252"></rect>
+<text fill="#2f7d5d" font-size="11.5" font-weight="700" x="468" y="274">✅ 做法 B：从 Toolkit 移除</text>
+<rect fill="#fff" height="26" rx="4" stroke="#c9e6d9" width="150" x="468" y="286"></rect>
+<text fill="#3d454e" font-size="10" text-anchor="middle" x="543" y="303">工具消失</text>
+<line marker-end="url(#e2g)" stroke="#2f7d5d" stroke-width="1.2" x1="543" x2="543" y1="312" y2="328"></line>
+<rect fill="#eef7f2" height="26" rx="4" stroke="#c9e6d9" width="150" x="468" y="332"></rect>
+<text fill="#2f7d5d" font-size="10" text-anchor="middle" x="543" y="349">LLM 选其他路径</text>
+<line marker-end="url(#e2g)" stroke="#2f7d5d" stroke-width="1.2" x1="543" x2="543" y1="358" y2="374"></line>
+<rect fill="#eef7f2" height="26" rx="4" stroke="#c9e6d9" width="150" x="468" y="378"></rect>
+<text fill="#2f7d5d" font-size="10" text-anchor="middle" x="543" y="395">自然给出替代</text>
+<text fill="#3d454e" font-size="10" x="636" y="300">工具不在候选项里</text>
+<text fill="#6b747f" font-size="10" x="636" y="318">→ LLM 不会选它</text>
+<text fill="#2f7d5d" font-size="10" font-weight="600" x="636" y="342">→ 直接走兜底话术</text>
+<text fill="#6b747f" font-size="10" x="636" y="360">→ "航班查询暂不可用"</text>
+<text fill="#6b747f" font-size="10" x="636" y="384">→ 轮次不浪费</text>
+<text fill="#6b747f" font-size="10" x="636" y="400">→ 响应及时</text>
+</svg>

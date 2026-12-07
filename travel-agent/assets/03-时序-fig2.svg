@@ -1,0 +1,67 @@
+<svg font-family="-apple-system,PingFang SC,sans-serif" viewBox="0 0 880 470" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<marker id="d2" markerHeight="7.5" markerWidth="7.5" orient="auto" refX="6" refY="3.75">
+<path d="M0,1 L6,3.75 L0,6.5 Z" fill="#2c6bb0"></path>
+</marker>
+<marker id="d2r" markerHeight="7.5" markerWidth="7.5" orient="auto" refX="6" refY="3.75">
+<path d="M0,1 L6,3.75 L0,6.5 Z" fill="#c8602f"></path>
+</marker>
+</defs>
+<!-- Thread A -->
+<rect fill="#eef4fb" height="196" rx="10" stroke="#cfe0f2" width="400" x="20" y="16"></rect>
+<text fill="#2c6bb0" font-family="monospace" font-size="10.5" letter-spacing="1" x="36" y="38">THREAD-A · HTTP 请求线程</text>
+<rect fill="#fff" height="38" rx="6" stroke="#cfe0f2" width="170" x="46" y="50"></rect>
+<text fill="#3d454e" font-size="10.5" text-anchor="middle" x="131" y="66">① Controller 收请求</text>
+<text fill="#98a1ac" font-family="monospace" font-size="9" text-anchor="middle" x="131" y="80">解析 userId/sessionId</text>
+<line marker-end="url(#d2)" stroke="#2c6bb0" stroke-width="1.2" x1="131" x2="131" y1="88" y2="106"></line>
+<rect fill="#f4f0fb" height="38" rx="6" stroke="#ddd2f2" width="170" x="46" y="110"></rect>
+<text fill="#6f4fa8" font-size="10.5" text-anchor="middle" x="131" y="126">② Holder.set(ctx)</text>
+<text fill="#98a1ac" font-family="monospace" font-size="9" text-anchor="middle" x="131" y="140">写入 ThreadLocal</text>
+<line marker-end="url(#d2)" stroke="#2c6bb0" stroke-width="1.2" x1="216" x2="232" y1="129" y2="129"></line>
+<rect fill="#eef7f2" height="38" rx="6" stroke="#c9e6d9" width="164" x="236" y="110"></rect>
+<text fill="#2f7d5d" font-size="10.5" text-anchor="middle" x="318" y="126">③ build Agent</text>
+<text fill="#98a1ac" font-family="monospace" font-size="9" text-anchor="middle" x="318" y="140">读 ThreadLocal</text>
+<text fill="#6b747f" font-size="10" x="46" y="172">prototype bean 构建时读上下文，</text>
+<text fill="#6b747f" font-size="10" x="46" y="188">注入到 ToolExecutionContext</text>
+<!-- Thread B -->
+<rect fill="#eef7f2" height="196" rx="10" stroke="#c9e6d9" width="404" x="456" y="16"></rect>
+<text fill="#2f7d5d" font-family="monospace" font-size="10.5" letter-spacing="1" x="472" y="38">THREAD-B · 工具执行线程</text>
+<rect fill="#fff" height="38" rx="6" stroke="#c9e6d9" width="176" x="480" y="50"></rect>
+<text fill="#3d454e" font-size="10.5" text-anchor="middle" x="568" y="66">④ 执行 Tool 方法</text>
+<text fill="#98a1ac" font-family="monospace" font-size="9" text-anchor="middle" x="568" y="80">需要 sessionCtx</text>
+<rect fill="#fdf3ee" height="38" rx="6" stroke="#f0cdbb" width="170" x="672" y="50"></rect>
+<text fill="#c8602f" font-size="10.5" text-anchor="middle" x="757" y="66">❌ 直接 get() = null</text>
+<text fill="#b8927a" font-family="monospace" font-size="9" text-anchor="middle" x="757" y="80">不同线程互不可见</text>
+<line marker-end="url(#d2r)" stroke="#c8602f" stroke-width="1.2" x1="656" x2="670" y1="69" y2="69"></line>
+<rect fill="#fdf6e8" height="52" rx="6" stroke="#ecdcb8" width="362" x="480" y="102"></rect>
+<text fill="#b07a14" font-size="10" x="494" y="120">解法：提前把 ctx 捕获进 Supplier 闭包</text>
+<text fill="#3d454e" font-family="monospace" font-size="9.5" x="494" y="140">bind(supplier) → () -&gt; callWith(ctx, supplier)</text>
+<text fill="#6b747f" font-size="10" x="480" y="176">执行时在目标线程 set(ctx)，</text>
+<text fill="#6b747f" font-size="10" x="480" y="190">用完在 finally 里还原</text>
+<!-- callWith 三段式 -->
+<line stroke="#e3ded6" x1="440" x2="440" y1="232" y2="256"></line>
+<text fill="#98a1ac" font-family="monospace" font-size="10" x="20" y="272">callWith 三段式：保证用完不污染线程池</text>
+<g font-size="10">
+<rect fill="#eef7f2" height="62" rx="8" stroke="#c9e6d9" width="270" x="20" y="284"></rect>
+<text fill="#2f7d5d" font-weight="700" x="36" y="304">① 保存 previous</text>
+<text fill="#6b747f" font-size="9.5" x="36" y="322">记下当前线程原有上下文</text>
+<text fill="#98a1ac" font-family="monospace" font-size="9" x="36" y="338">previous = get();</text>
+<rect fill="#fdf6e8" height="62" rx="8" stroke="#ecdcb8" width="270" x="306" y="284"></rect>
+<text fill="#b07a14" font-weight="700" x="322" y="304">② 执行目标逻辑</text>
+<text fill="#6b747f" font-size="9.5" x="322" y="322">set(目标ctx) → supplier.get()</text>
+<text fill="#98a1ac" font-family="monospace" font-size="9" x="322" y="338">try { set(ctx); ... }</text>
+<rect fill="#fdf3ee" height="62" rx="8" stroke="#f0cdbb" width="268" x="592" y="284"></rect>
+<text fill="#c8602f" font-weight="700" x="608" y="304">③ finally 还原</text>
+<text fill="#6b747f" font-size="9.5" x="608" y="322">有 previous 还原，无则 clear</text>
+<text fill="#98a1ac" font-family="monospace" font-size="9" x="608" y="338">finally { ... }</text>
+<line marker-end="url(#d2)" stroke="#2c6bb0" stroke-width="1.1" x1="290" x2="304" y1="315" y2="315"></line>
+<line marker-end="url(#d2)" stroke="#2c6bb0" stroke-width="1.1" x1="576" x2="590" y1="315" y2="315"></line>
+</g>
+<!-- 后果 -->
+<rect fill="#fdf3ee" height="46" rx="8" stroke="#f0cdbb" width="840" x="20" y="368"></rect>
+<text fill="#c8602f" font-size="10.5" font-weight="700" x="36" y="388">不做第 ③ 步的后果：</text>
+<text fill="#3d454e" font-size="10.5" x="36" y="406">线程池复用线程 → 下一个请求读到上一个用户的 ctx → <tspan fill="#c8602f" font-weight="700">用户 A 看到用户 B 的数据</tspan>（最危险的并发 bug）</text>
+<!-- 补充 -->
+<rect fill="#f5f3ef" height="34" rx="8" stroke="#e3ded6" width="840" x="20" y="428"></rect>
+<text fill="#6b747f" font-size="10.5" x="36" y="450">补充：框架原生 ThreadLocal 可换 TransmittableThreadLocal（阿里开源），能自动处理线程池传递，但「清理」仍需自己保证。</text>
+</svg>

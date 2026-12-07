@@ -1,0 +1,43 @@
+<svg font-family="-apple-system,PingFang SC,sans-serif" viewBox="0 0 840 300" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<marker id="b3" markerHeight="7.5" markerWidth="7.5" orient="auto" refX="6" refY="3.75">
+<path d="M0,1 L6,3.75 L0,6.5 Z" fill="#b07a14"></path>
+</marker>
+<marker id="b3r" markerHeight="7.5" markerWidth="7.5" orient="auto" refX="6" refY="3.75">
+<path d="M0,1 L6,3.75 L0,6.5 Z" fill="#c8602f"></path>
+</marker>
+</defs>
+<!-- Controller -->
+<rect fill="#f5f3ef" height="46" rx="7" stroke="#e3ded6" width="170" x="30" y="24"></rect>
+<text fill="#3d454e" font-size="10.5" font-weight="700" text-anchor="middle" x="115" y="43">Controller</text>
+<text fill="#98a1ac" font-size="9" text-anchor="middle" x="115" y="58">只发事件，不写业务</text>
+<line marker-end="url(#b3)" stroke="#b07a14" stroke-width="1.3" x1="200" x2="228" y1="47" y2="47"></line>
+<!-- 转换 -->
+<rect fill="#fdf6e8" height="46" rx="7" stroke="#ecdcb8" width="160" x="232" y="24"></rect>
+<text fill="#b07a14" font-size="10.5" font-weight="700" text-anchor="middle" x="312" y="43">① 格式转换</text>
+<text fill="#98a1ac" font-size="9" text-anchor="middle" x="312" y="58">发 ConvertedEvent</text>
+<line marker-end="url(#b3)" stroke="#b07a14" stroke-width="1.3" x1="392" x2="420" y1="47" y2="47"></line>
+<rect fill="#fdf6e8" height="46" rx="7" stroke="#ecdcb8" width="160" x="424" y="24"></rect>
+<text fill="#b07a14" font-size="10.5" font-weight="700" text-anchor="middle" x="504" y="43">② 智能切片</text>
+<text fill="#98a1ac" font-size="9" text-anchor="middle" x="504" y="58">发 ChunkedEvent</text>
+<line marker-end="url(#b3)" stroke="#b07a14" stroke-width="1.3" x1="584" x2="612" y1="47" y2="47"></line>
+<rect fill="#fdf6e8" height="46" rx="7" stroke="#ecdcb8" width="194" x="616" y="24"></rect>
+<text fill="#b07a14" font-size="10.5" font-weight="700" text-anchor="middle" x="713" y="43">③ 向量化 + 索引</text>
+<text fill="#98a1ac" font-size="9" text-anchor="middle" x="713" y="58">写入 ES</text>
+<!-- 监听说明 -->
+<rect fill="#eef7f2" height="72" rx="8" stroke="#c9e6d9" width="780" x="30" y="98"></rect>
+<text fill="#2f7d5d" font-size="10.5" font-weight="700" x="48" y="118">阶段之间用事件解耦</text>
+<text fill="#3d454e" font-size="10.5" x="48" y="138">监听 ConvertedEvent → 自动触发切片；监听 ChunkedEvent → 自动触发向量化</text>
+<text fill="#6b747f" font-size="10" x="48" y="158">调用方（Controller / 上传接口 / 定时任务）不需要知道后面有几步</text>
+<!-- 兜底 -->
+<rect fill="#fdf3ee" height="86" rx="8" stroke="#f0cdbb" width="380" x="30" y="186"></rect>
+<text fill="#c8602f" font-size="10.5" font-weight="700" x="48" y="206">事件是异步的 → 可能丢</text>
+<text fill="#3d454e" font-size="10" x="48" y="226">所以要 XXL-Job 定时扫表：</text>
+<text fill="#6b747f" font-size="10" x="48" y="244">· 找出状态卡住的任务</text>
+<text fill="#6b747f" font-size="10" x="48" y="262">· 重新触发对应阶段</text>
+<rect fill="#fdf6e8" height="86" rx="8" stroke="#ecdcb8" width="386" x="424" y="186"></rect>
+<text fill="#b07a14" font-size="10.5" font-weight="700" x="442" y="206">并发 → 要防重复处理</text>
+<text fill="#3d454e" font-size="10" x="442" y="226"><tspan fill="#c8602f" font-family="monospace">@DistributeLock</tspan>(scene="document-split", waitTime=0)</text>
+<text fill="#6b747f" font-size="10" x="442" y="244">同一文档同时只允许一个线程切片</text>
+<text fill="#6b747f" font-size="10" x="442" y="262">waitTime=0 → 抢不到锁直接失败，不排队</text>
+</svg>

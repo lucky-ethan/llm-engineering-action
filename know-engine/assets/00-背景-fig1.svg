@@ -1,0 +1,43 @@
+<svg font-family="-apple-system,PingFang SC,sans-serif" viewBox="0 0 820 330" xmlns="http://www.w3.org/2000/svg">
+<!-- 文档 -->
+<rect fill="#eef4fb" height="270" rx="10" stroke="#cfe0f2" width="250" x="20" y="26"></rect>
+<text fill="#2c6bb0" font-size="13" font-weight="700" x="40" y="52">📄 非结构化文档</text>
+<text fill="#98a1ac" font-size="10" x="40" y="70">手册 / 政策 / 故障说明</text>
+<g fill="#3d454e" font-size="11">
+<text x="40" y="98">· 保养手册</text>
+<text x="40" y="122">· 用户说明书</text>
+<text x="40" y="146">· 营销政策</text>
+<text x="40" y="170">· 故障码释义</text>
+<text x="40" y="194">· 三包条款</text>
+</g>
+<text fill="#2c6bb0" font-size="10.5" font-weight="600" x="40" y="228">检索方式：向量 + 全文</text>
+<text fill="#98a1ac" font-size="9.5" x="40" y="248">Elasticsearch KNN / BM25</text>
+<text fill="#98a1ac" font-size="9.5" x="40" y="272">问题："这个灯亮什么意思"</text>
+<!-- 数据库 -->
+<rect fill="#fdf6e8" height="270" rx="10" stroke="#ecdcb8" width="250" x="285" y="26"></rect>
+<text fill="#b07a14" font-size="13" font-weight="700" x="305" y="52">🗄 结构化业务数据</text>
+<text fill="#98a1ac" font-size="10" x="305" y="70">订单 / 保险 / 召回 / 车辆</text>
+<g fill="#3d454e" font-size="11">
+<text x="305" y="98">· 订单表</text>
+<text x="305" y="122">· 保险记录</text>
+<text x="305" y="146">· 召回清单</text>
+<text x="305" y="170">· 车主车辆</text>
+<text x="305" y="194">· 保养记录</text>
+</g>
+<text fill="#b07a14" font-size="10.5" font-weight="600" x="305" y="228">检索方式：Text2SQL</text>
+<text fill="#98a1ac" font-size="9.5" x="305" y="248">LLM 生成 SQL → JDBC 执行</text>
+<text fill="#98a1ac" font-size="9.5" x="305" y="272">问题："我的车该二保了吗"</text>
+<!-- 图谱 -->
+<rect fill="#eef7f2" height="270" rx="10" stroke="#c9e6d9" width="250" x="550" y="26"></rect>
+<text fill="#2f7d5d" font-size="13" font-weight="700" x="570" y="52">🕸 实体关系图谱</text>
+<text fill="#98a1ac" font-size="10" x="570" y="70">车型 / 零部件 / 故障链</text>
+<g fill="#3d454e" font-size="11">
+<text x="570" y="98">· 车型-配置关系</text>
+<text x="570" y="122">· 零部件供应链</text>
+<text x="570" y="146">· 故障影响链</text>
+<text x="570" y="170">· 适用车型范围</text>
+</g>
+<text fill="#2f7d5d" font-size="10.5" font-weight="600" x="570" y="228">检索方式：Text2Cypher</text>
+<text fill="#98a1ac" font-size="9.5" x="570" y="248">LLM 生成 Cypher → Neo4j</text>
+<text fill="#98a1ac" font-size="9.5" x="570" y="272">问题："这个故障影响哪些车型"</text>
+</svg>

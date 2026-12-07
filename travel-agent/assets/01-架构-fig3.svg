@@ -1,0 +1,36 @@
+<svg font-family="-apple-system,PingFang SC,sans-serif" viewBox="0 0 800 330" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<marker id="b3" markerHeight="8" markerWidth="8" orient="auto" refX="6.5" refY="4">
+<path d="M0,1 L6.5,4 L0,7 Z" fill="#2c6bb0"></path>
+</marker>
+<marker id="b3g" markerHeight="8" markerWidth="8" orient="auto" refX="6.5" refY="4">
+<path d="M0,1 L6.5,4 L0,7 Z" fill="#2f7d5d"></path>
+</marker>
+</defs>
+<!-- LLM -->
+<rect fill="#eef4fb" height="70" rx="9" stroke="#cfe0f2" width="200" x="40" y="30"></rect>
+<text fill="#2c6bb0" font-size="13" font-weight="700" text-anchor="middle" x="140" y="56">LLM</text>
+<text fill="#6b747f" font-size="11" text-anchor="middle" x="140" y="76">只能看到「业务参数」</text>
+<text fill="#6b747f" font-family="monospace" font-size="10.5" text-anchor="middle" x="140" y="92">destination / startDate</text>
+<!-- 服务端 -->
+<rect fill="#eef7f2" height="70" rx="9" stroke="#c9e6d9" width="200" x="40" y="200"></rect>
+<text fill="#2f7d5d" font-size="13" font-weight="700" text-anchor="middle" x="140" y="226">服务端会话</text>
+<text fill="#6b747f" font-size="11" text-anchor="middle" x="140" y="246">鉴权后确定身份</text>
+<text fill="#6b747f" font-family="monospace" font-size="10.5" text-anchor="middle" x="140" y="262">userId / sessionId</text>
+<!-- Tool -->
+<rect fill="#fff" height="100" rx="10" stroke="#e3ded6" width="360" x="380" y="100"></rect>
+<text fill="#1d2126" font-size="12.5" font-weight="700" x="400" y="124">Tool 方法</text>
+<rect fill="#eef4fb" height="26" rx="4" stroke="#cfe0f2" width="150" x="400" y="136"></rect>
+<text fill="#2c6bb0" font-family="monospace" font-size="11" text-anchor="middle" x="475" y="153">业务参数（LLM 填）</text>
+<rect fill="#eef7f2" height="26" rx="4" stroke="#c9e6d9" width="160" x="562" y="136"></rect>
+<text fill="#2f7d5d" font-family="monospace" font-size="11" text-anchor="middle" x="642" y="153">sessionCtx（注入）</text>
+<text fill="#6b747f" font-size="11" x="400" y="182">两类参数在同一个方法签名里，但对 LLM 的可见性完全不同</text>
+<!-- arrows -->
+<path d="M240,68 L376,110" marker-end="url(#b3)" stroke="#2c6bb0" stroke-width="1.6"></path>
+<text fill="#2c6bb0" font-size="10.5" x="300" y="80">Tool schema 暴露</text>
+<path d="M240,232 L376,190" marker-end="url(#b3g)" stroke="#2f7d5d" stroke-width="1.6"></path>
+<text fill="#2f7d5d" font-size="10.5" x="290" y="228">框架自动注入</text>
+<!-- 风险说明 -->
+<rect fill="#fdf3ee" height="34" rx="8" stroke="#f0cdbb" width="760" x="40" y="288"></rect>
+<text fill="#c8602f" font-size="11.5" x="58" y="310">如果 userId 出现在 Tool schema 里 → LLM 可能被 prompt injection 诱导传入别人的 ID → 越权访问</text>
+</svg>

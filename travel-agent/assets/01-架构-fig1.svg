@@ -1,0 +1,46 @@
+<svg font-family="-apple-system,PingFang SC,sans-serif" viewBox="0 0 800 400" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<marker id="b1" markerHeight="8" markerWidth="8" orient="auto" refX="6.5" refY="4">
+<path d="M0,1 L6.5,4 L0,7 Z" fill="#2c6bb0"></path>
+</marker>
+<marker id="b1r" markerHeight="8" markerWidth="8" orient="auto" refX="6.5" refY="4">
+<path d="M0,1 L6.5,4 L0,7 Z" fill="#c8602f"></path>
+</marker>
+</defs>
+<!-- agent 包 -->
+<rect fill="#eef7f2" height="130" rx="10" stroke="#c9e6d9" width="320" x="40" y="30"></rect>
+<text fill="#2f7d5d" font-family="monospace" font-size="10.5" letter-spacing="1" x="56" y="52">agent 包</text>
+<rect fill="#fff" height="34" rx="6" stroke="#c9e6d9" width="136" x="56" y="64"></rect>
+<text fill="#3d454e" font-size="12" text-anchor="middle" x="124" y="86">MasterAgent</text>
+<rect fill="#fff" height="34" rx="6" stroke="#c9e6d9" width="140" x="204" y="64"></rect>
+<text fill="#3d454e" font-size="12" text-anchor="middle" x="274" y="86">子 Agent ×9</text>
+<rect fill="#fdf6e8" height="34" rx="6" stroke="#ecdcb8" width="288" x="56" y="108"></rect>
+<text fill="#b07a14" font-size="12" font-weight="600" text-anchor="middle" x="200" y="130">*Tools（唯一的出入口）</text>
+<!-- business 包 -->
+<rect fill="#fdf6e8" height="130" rx="10" stroke="#ecdcb8" width="320" x="440" y="30"></rect>
+<text fill="#b07a14" font-family="monospace" font-size="10.5" letter-spacing="1" x="456" y="52">business 包</text>
+<rect fill="#fff" height="34" rx="6" stroke="#ecdcb8" width="136" x="456" y="64"></rect>
+<text fill="#3d454e" font-size="12" text-anchor="middle" x="524" y="86">*Service</text>
+<rect fill="#fff" height="34" rx="6" stroke="#ecdcb8" width="140" x="604" y="64"></rect>
+<text fill="#3d454e" font-size="12" text-anchor="middle" x="674" y="86">*Mapper</text>
+<rect fill="#fff" height="34" rx="6" stroke="#ecdcb8" width="288" x="456" y="108"></rect>
+<text fill="#6b747f" font-size="12" text-anchor="middle" x="600" y="130">Entity · Repo（纯领域模型）</text>
+<!-- 允许的调用 -->
+<path d="M348,125 L436,125" marker-end="url(#b1)" stroke="#2c6bb0" stroke-width="1.8"></path>
+<text fill="#2c6bb0" font-size="11" font-weight="600" text-anchor="middle" x="392" y="116">✅ 允许</text>
+<!-- 禁止的调用 -->
+<path d="M348,80 L436,80" stroke="#c8602f" stroke-dasharray="5,4" stroke-width="1.5"></path>
+<line stroke="#c8602f" stroke-width="2" x1="380" x2="396" y1="72" y2="88"></line>
+<line stroke="#c8602f" stroke-width="2" x1="396" x2="380" y1="72" y2="88"></line>
+<text fill="#c8602f" font-size="11" font-weight="600" text-anchor="middle" x="392" y="66">❌ 禁止直连 Service</text>
+<!-- 说明 -->
+<rect fill="#f5f3ef" height="86" rx="10" stroke="#e3ded6" width="720" x="40" y="190"></rect>
+<text fill="#1d2126" font-size="13" font-weight="700" x="60" y="214">Tool 的典型形态</text>
+<text fill="#3d454e" font-size="12" x="60" y="236">一个 Tool 类对应一组相关动作，每个方法加 @Tool(description=...)。description 是写给 LLM 看的 API 文档。</text>
+<text fill="#6b747f" font-size="12" x="60" y="258">Tool 内部只做三件事：取上下文 → 调 Service → 序列化返回。不写业务逻辑，不写 SQL。</text>
+<!-- 反向验证 -->
+<rect fill="#eef7f2" height="76" rx="10" stroke="#c9e6d9" width="720" x="40" y="300"></rect>
+<text fill="#2f7d5d" font-size="13" font-weight="700" x="60" y="324">怎么验证你做对了</text>
+<text fill="#3d454e" font-size="12" x="60" y="346">反向验证：把整个 agent 包删掉，看 business 包能否独立编译通过。</text>
+<text fill="#6b747f" font-size="12" x="60" y="366">能通过 → 边界干净；报 import 错误 → 有反向依赖泄漏。</text>
+</svg>

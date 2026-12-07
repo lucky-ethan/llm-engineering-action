@@ -1,0 +1,137 @@
+<svg font-family="-apple-system,PingFang SC,sans-serif" viewBox="0 0 900 700" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<marker id="m1" markerHeight="8" markerWidth="8" orient="auto" refX="6.5" refY="4">
+<path d="M0,1 L6.5,4 L0,7 Z" fill="#6b747f"></path>
+</marker>
+<marker id="m1g" markerHeight="8" markerWidth="8" orient="auto" refX="6.5" refY="4">
+<path d="M0,1 L6.5,4 L0,7 Z" fill="#2f7d5d"></path>
+</marker>
+<marker id="m1b" markerHeight="8" markerWidth="8" orient="auto" refX="6.5" refY="4">
+<path d="M0,1 L6.5,4 L0,7 Z" fill="#2c6bb0"></path>
+</marker>
+</defs>
+<!-- ========== L1 前端 ========== -->
+<rect fill="#eef4fb" height="76" rx="10" stroke="#cfe0f2" width="840" x="30" y="16"></rect>
+<text fill="#2c6bb0" font-family="monospace" font-size="10" letter-spacing="1" x="46" y="36">L1 · 表现层</text>
+<rect fill="#fff" height="34" rx="6" stroke="#cfe0f2" width="150" x="46" y="44"></rect>
+<text fill="#3d454e" font-size="11" text-anchor="middle" x="121" y="65">聊天界面</text>
+<rect fill="#fff" height="34" rx="6" stroke="#cfe0f2" width="150" x="206" y="44"></rect>
+<text fill="#3d454e" font-size="11" text-anchor="middle" x="281" y="65">差旅单管理</text>
+<rect fill="#fff" height="34" rx="6" stroke="#cfe0f2" width="150" x="366" y="44"></rect>
+<text fill="#3d454e" font-size="11" text-anchor="middle" x="441" y="65">审批待办</text>
+<rect fill="#fff" height="34" rx="6" stroke="#cfe0f2" width="150" x="526" y="44"></rect>
+<text fill="#3d454e" font-size="11" text-anchor="middle" x="601" y="65">报销单</text>
+<rect fill="#fff" height="34" rx="6" stroke="#cfe0f2" width="168" x="686" y="44"></rect>
+<text fill="#3d454e" font-size="11" text-anchor="middle" x="770" y="65">React 19 + Zustand</text>
+<!-- SSE 标注 -->
+<path d="M450,92 L450,112" marker-end="url(#m1b)" stroke="#2c6bb0" stroke-width="1.4"></path>
+<rect fill="#eef4fb" height="18" rx="9" width="180" x="466" y="96"></rect>
+<text fill="#2c6bb0" font-family="monospace" font-size="10" text-anchor="middle" x="556" y="109">SSE 流式 / REST</text>
+<!-- ========== L2 接入层 ========== -->
+<rect fill="#f4f0fb" height="88" rx="10" stroke="#ddd2f2" width="840" x="30" y="116"></rect>
+<text fill="#6f4fa8" font-family="monospace" font-size="10" letter-spacing="1" x="46" y="136">L2 · 接入与编排层</text>
+<rect fill="#fff" height="50" rx="6" stroke="#ddd2f2" width="176" x="46" y="144"></rect>
+<text fill="#6f4fa8" font-size="11" font-weight="600" text-anchor="middle" x="134" y="163">Controller</text>
+<text fill="#98a1ac" font-size="9.5" text-anchor="middle" x="134" y="180">鉴权 · SSE 建连</text>
+<rect fill="#fff" height="50" rx="6" stroke="#ddd2f2" width="200" x="236" y="144"></rect>
+<text fill="#6f4fa8" font-size="11" font-weight="600" text-anchor="middle" x="336" y="163">AgentPipeline</text>
+<text fill="#98a1ac" font-size="9.5" text-anchor="middle" x="336" y="180">编排 · 上下文绑定</text>
+<rect fill="#fff" height="50" rx="6" stroke="#ddd2f2" width="196" x="450" y="144"></rect>
+<text fill="#6f4fa8" font-size="11" font-weight="600" text-anchor="middle" x="548" y="163">IntentRouter</text>
+<text fill="#98a1ac" font-size="9.5" text-anchor="middle" x="548" y="180">L0/L1/L2/L3 四层</text>
+<rect fill="#fff" height="50" rx="6" stroke="#ddd2f2" width="194" x="660" y="144"></rect>
+<text fill="#6f4fa8" font-size="11" font-weight="600" text-anchor="middle" x="757" y="163">ChatAgentExecutor</text>
+<text fill="#98a1ac" font-size="9.5" text-anchor="middle" x="757" y="180">Reactor 线程调度</text>
+<line marker-end="url(#m1)" stroke="#6f4fa8" stroke-width="1.2" x1="222" x2="232" y1="169" y2="169"></line>
+<line marker-end="url(#m1)" stroke="#6f4fa8" stroke-width="1.2" x1="436" x2="446" y1="169" y2="169"></line>
+<line marker-end="url(#m1)" stroke="#6f4fa8" stroke-width="1.2" x1="646" x2="656" y1="169" y2="169"></line>
+<!-- ========== L3 Agent 层 ========== -->
+<rect fill="#eef7f2" height="238" rx="10" stroke="#c9e6d9" width="840" x="30" y="220"></rect>
+<text fill="#2f7d5d" font-family="monospace" font-size="10" letter-spacing="1" x="46" y="240">L3 · Agent 能力层（113 个文件，系统核心）</text>
+<!-- Master -->
+<rect fill="#fff" height="52" rx="8" stroke="#2f7d5d" stroke-width="1.5" width="220" x="330" y="250"></rect>
+<text fill="#2f7d5d" font-size="12" font-weight="700" text-anchor="middle" x="440" y="270">MasterAgent</text>
+<text fill="#98a1ac" font-family="monospace" font-size="9.5" text-anchor="middle" x="440" y="288">ReAct · maxIters=15</text>
+<!-- 子 Agent -->
+<g font-size="10">
+<rect fill="#fff" height="40" rx="5" stroke="#c9e6d9" width="126" x="46" y="318"></rect>
+<text fill="#3d454e" text-anchor="middle" x="109" y="335">行程管理</text>
+<text fill="#98a1ac" font-size="8.5" text-anchor="middle" x="109" y="349">apply / approve</text>
+<rect fill="#fff" height="40" rx="5" stroke="#c9e6d9" width="126" x="186" y="318"></rect>
+<text fill="#3d454e" text-anchor="middle" x="249" y="335">行程规划</text>
+<text fill="#98a1ac" font-size="8.5" text-anchor="middle" x="249" y="349">plan / compare</text>
+<rect fill="#fff" height="40" rx="5" stroke="#c9e6d9" width="126" x="326" y="318"></rect>
+<text fill="#3d454e" text-anchor="middle" x="389" y="335">信息查询</text>
+<text fill="#98a1ac" font-size="8.5" text-anchor="middle" x="389" y="349">policy / RAG</text>
+<rect fill="#fff" height="40" rx="5" stroke="#c9e6d9" width="126" x="466" y="318"></rect>
+<text fill="#3d454e" text-anchor="middle" x="529" y="335">预订执行</text>
+<text fill="#98a1ac" font-size="8.5" text-anchor="middle" x="529" y="349">book / cancel</text>
+<rect fill="#fff" height="40" rx="5" stroke="#c9e6d9" width="126" x="606" y="318"></rect>
+<text fill="#3d454e" text-anchor="middle" x="669" y="335">报销</text>
+<text fill="#98a1ac" font-size="8.5" text-anchor="middle" x="669" y="349">reimburse</text>
+<rect fill="#fff" height="40" rx="5" stroke="#c9e6d9" width="108" x="746" y="318"></rect>
+<text fill="#3d454e" text-anchor="middle" x="800" y="335">审核</text>
+<text fill="#98a1ac" font-size="8.5" text-anchor="middle" x="800" y="349">review</text>
+</g>
+<!-- 子Agent 连线 -->
+<g opacity=".5" stroke="#2f7d5d" stroke-width="1">
+<line x1="440" x2="109" y1="302" y2="316"></line>
+<line x1="440" x2="249" y1="302" y2="316"></line>
+<line x1="440" x2="389" y1="302" y2="316"></line>
+<line x1="440" x2="529" y1="302" y2="316"></line>
+<line x1="440" x2="669" y1="302" y2="316"></line>
+<line x1="440" x2="800" y1="302" y2="316"></line>
+</g>
+<!-- 支撑组件 -->
+<rect fill="#fff" height="42" rx="6" stroke="#c9e6d9" stroke-dasharray="4,3" width="808" x="46" y="374"></rect>
+<text fill="#2f7d5d" font-size="10" font-weight="700" x="60" y="392">支撑组件</text>
+<g fill="#3d454e" font-size="9.5">
+<text x="140" y="392">Tools ×17 组</text>
+<text x="256" y="392">Hook ×17 个</text>
+<text x="366" y="392">Memory 三层</text>
+<text x="478" y="392">PlanNotebook</text>
+<text x="590" y="392">意图识别 ×6</text>
+<text x="700" y="392">上下文传导</text>
+</g>
+<text fill="#98a1ac" font-size="9" x="60" y="408">Hook 横切所有 Agent 与 Tool 调用 —— 压缩、熔断、日志、隔离、Key 注入都在这层</text>
+<!-- ========== L4 业务层 ========== -->
+<text fill="#98a1ac" font-family="monospace" font-size="9.5" text-anchor="middle" x="450" y="474">Agent 只能通过 Tools 访问业务层，不可直连 Mapper</text>
+<path d="M450,466 L450,486" marker-end="url(#m1g)" stroke="#6b747f" stroke-width="1.3"></path>
+<rect fill="#fdf6e8" height="94" rx="10" stroke="#ecdcb8" width="840" x="30" y="490"></rect>
+<text fill="#b07a14" font-family="monospace" font-size="10" letter-spacing="1" x="46" y="510">L4 · 业务领域层（纯 CRUD，不感知 AI）</text>
+<g font-size="10.5">
+<rect fill="#fff" height="38" rx="5" stroke="#ecdcb8" width="110" x="46" y="518"></rect>
+<text fill="#3d454e" text-anchor="middle" x="101" y="535">order</text>
+<text fill="#98a1ac" font-size="8.5" text-anchor="middle" x="101" y="549">差旅单</text>
+<rect fill="#fff" height="38" rx="5" stroke="#ecdcb8" width="110" x="168" y="518"></rect>
+<text fill="#3d454e" text-anchor="middle" x="223" y="535">approval</text>
+<text fill="#98a1ac" font-size="8.5" text-anchor="middle" x="223" y="549">审批流</text>
+<rect fill="#fff" height="38" rx="5" stroke="#ecdcb8" width="110" x="290" y="518"></rect>
+<text fill="#3d454e" text-anchor="middle" x="345" y="535">booking</text>
+<text fill="#98a1ac" font-size="8.5" text-anchor="middle" x="345" y="549">预订记录</text>
+<rect fill="#fff" height="38" rx="5" stroke="#ecdcb8" width="110" x="412" y="518"></rect>
+<text fill="#3d454e" text-anchor="middle" x="467" y="535">policy</text>
+<text fill="#98a1ac" font-size="8.5" text-anchor="middle" x="467" y="549">差旅标准</text>
+<rect fill="#fff" height="38" rx="5" stroke="#ecdcb8" width="110" x="534" y="518"></rect>
+<text fill="#3d454e" text-anchor="middle" x="589" y="535">user</text>
+<text fill="#98a1ac" font-size="8.5" text-anchor="middle" x="589" y="549">用户与职级</text>
+<rect fill="#fff" height="38" rx="5" stroke="#ecdcb8" width="110" x="656" y="518"></rect>
+<text fill="#3d454e" text-anchor="middle" x="711" y="535">chat</text>
+<text fill="#98a1ac" font-size="8.5" text-anchor="middle" x="711" y="549">会话历史</text>
+<rect fill="#fff" height="38" rx="5" stroke="#ecdcb8" width="76" x="778" y="518"></rect>
+<text fill="#3d454e" text-anchor="middle" x="816" y="535">auth</text>
+<text fill="#98a1ac" font-size="8.5" text-anchor="middle" x="816" y="549">鉴权</text>
+</g>
+<!-- ========== L5 基础设施 ========== -->
+<path d="M450,584 L450,602" marker-end="url(#m1)" stroke="#6b747f" stroke-width="1.3"></path>
+<rect fill="#f5f3ef" height="76" rx="10" stroke="#e3ded6" width="840" x="30" y="606"></rect>
+<text fill="#6b747f" font-family="monospace" font-size="10" letter-spacing="1" x="46" y="626">L5 · 基础设施</text>
+<rect fill="#fff" height="36" rx="5" stroke="#e3ded6" width="180" x="46" y="634"></rect>
+<text fill="#3d454e" font-size="10.5" text-anchor="middle" x="136" y="656">MySQL · 业务数据</text>
+<rect fill="#fff" height="36" rx="5" stroke="#e3ded6" width="200" x="240" y="634"></rect>
+<text fill="#3d454e" font-size="10.5" text-anchor="middle" x="340" y="650">Redis · 会话/熔断/缓存</text>
+<rect fill="#fff" height="36" rx="5" stroke="#e3ded6" width="200" x="454" y="634"></rect>
+<text fill="#3d454e" font-size="10.5" text-anchor="middle" x="554" y="650">DashScope · LLM + LTM</text>
+<rect fill="#fff" height="36" rx="5" stroke="#e3ded6" width="186" x="668" y="634"></rect>
+<text fill="#3d454e" font-size="10.5" text-anchor="middle" x="761" y="650">外部 API · 航司/酒店</text>
+</svg>

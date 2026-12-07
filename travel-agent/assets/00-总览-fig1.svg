@@ -1,0 +1,28 @@
+<svg font-family="-apple-system,PingFang SC,sans-serif" viewBox="0 0 820 300" xmlns="http://www.w3.org/2000/svg">
+<!-- 可以做 -->
+<rect fill="#eef7f2" height="240" rx="10" stroke="#c9e6d9" width="360" x="30" y="24"></rect>
+<text fill="#2f7d5d" font-size="13" font-weight="700" x="50" y="50">✅ 交给 LLM 做</text>
+<text fill="#98a1ac" font-size="10.5" x="50" y="68">自然语言理解与生成</text>
+<g fill="#3d454e" font-size="11.5">
+<text x="50" y="98">· 理解"晚上那趟"指什么</text>
+<text x="50" y="122">· 把一句话拆成多个意图</text>
+<text x="50" y="146">· 在多个方案里挑选推荐</text>
+<text x="50" y="170">· 生成友好的解释文字</text>
+<text x="50" y="194">· 决定下一步该调哪个工具</text>
+<text x="50" y="218">· 从对话里提取用户偏好</text>
+</g>
+<text fill="#2f7d5d" font-size="10.5" x="50" y="250">共同点：容错性高，错了可以重来</text>
+<!-- 不能做 -->
+<rect fill="#fdf3ee" height="240" rx="10" stroke="#f0cdbb" width="370" x="420" y="24"></rect>
+<text fill="#c8602f" font-size="13" font-weight="700" x="440" y="50">❌ 绝不交给 LLM</text>
+<text fill="#98a1ac" font-size="10.5" x="440" y="68">规则判定与数据写入</text>
+<g fill="#3d454e" font-size="11.5">
+<text x="440" y="98">· 判断是否超标（差旅标准）</text>
+<text x="440" y="122">· 判断有无审批权限</text>
+<text x="440" y="146">· 计算价格与总预算</text>
+<text x="440" y="170">· 写入订单 / 修改状态</text>
+<text x="440" y="194">· 确认当前用户身份</text>
+<text x="440" y="218">· 决定谁能看到哪条数据</text>
+</g>
+<text fill="#c8602f" font-size="10.5" x="440" y="250">共同点：零容错，错了就是事故</text>
+</svg>

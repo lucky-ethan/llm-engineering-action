@@ -1,0 +1,47 @@
+<svg font-family="-apple-system,PingFang SC,sans-serif" viewBox="0 0 840 400" xmlns="http://www.w3.org/2000/svg">
+<!-- 保护1 -->
+<rect fill="#eef7f2" fill-opacity=".5" height="102" rx="9" stroke="#c9e6d9" width="792" x="24" y="20"></rect>
+<text fill="#2f7d5d" font-size="10.5" font-weight="700" x="42" y="42">保护 1 · 代码块不可分割</text>
+<text fill="#3d454e" font-size="10" x="42" y="62">识别 ``` 围栏，整个代码块作为一个单元，不按 chunkSize 硬切</text>
+<rect fill="#fff" height="36" rx="4" stroke="#e3ded6" width="380" x="42" y="72"></rect>
+<text fill="#6b747f" font-family="monospace" font-size="8.5" x="54" y="88">```java</text>
+<text fill="#6b747f" font-family="monospace" font-size="8.5" x="54" y="102">  public void method() { ... }   ← 整块保留</text>
+<text fill="#c8602f" font-size="9" x="440" y="94">❌ 切断代码 = 代码失去意义，且无法被检索命中</text>
+<!-- 保护2 -->
+<rect fill="#eef7f2" fill-opacity=".5" height="118" rx="9" stroke="#c9e6d9" width="792" x="24" y="134"></rect>
+<text fill="#2f7d5d" font-size="10.5" font-weight="700" x="42" y="156">保护 2 · 超长章节走父子分段</text>
+<text fill="#3d454e" font-size="10" x="42" y="176">章节超过 chunkSize 时：保留一份完整原文（父，skipEmbedding=1）+ 切成多个子分段</text>
+<rect fill="#f4f0fb" height="54" rx="4" stroke="#ddd2f2" width="180" x="42" y="186"></rect>
+<text fill="#6f4fa8" font-size="9" font-weight="700" text-anchor="middle" x="132" y="204">父分段（全文）</text>
+<text fill="#98a1ac" font-size="8" text-anchor="middle" x="132" y="220">不建向量</text>
+<text fill="#98a1ac" font-size="8" text-anchor="middle" x="132" y="232">只供回溯</text>
+<g font-size="8">
+<rect fill="#fff" height="54" rx="4" stroke="#c9e6d9" width="110" x="242" y="186"></rect>
+<text fill="#2f7d5d" text-anchor="middle" x="297" y="206">子分段 1</text>
+<text fill="#98a1ac" text-anchor="middle" x="297" y="222">带 parentChunkId</text>
+<rect fill="#fff" height="54" rx="4" stroke="#c9e6d9" width="110" x="362" y="186"></rect>
+<text fill="#2f7d5d" text-anchor="middle" x="417" y="206">子分段 2</text>
+<text fill="#98a1ac" text-anchor="middle" x="417" y="222">带 parentChunkId</text>
+<rect fill="#fff" height="54" rx="4" stroke="#c9e6d9" width="110" x="482" y="186"></rect>
+<text fill="#2f7d5d" text-anchor="middle" x="537" y="206">子分段 3</text>
+<text fill="#98a1ac" text-anchor="middle" x="537" y="222">带 parentChunkId</text>
+</g>
+<text fill="#6b747f" font-size="9" x="620" y="206">检索命中子 → 回溯父</text>
+<text fill="#6b747f" font-size="9" x="620" y="222">拿到完整语义</text>
+<!-- 保护3 -->
+<rect fill="#eef7f2" fill-opacity=".5" height="118" rx="9" stroke="#c9e6d9" width="792" x="24" y="266"></rect>
+<text fill="#2f7d5d" font-size="10.5" font-weight="700" x="42" y="288">保护 3 · 兄弟分段自动补全</text>
+<text fill="#3d454e" font-size="10" x="42" y="308">同一父下的子分段互相记录兄弟关系，命中任一个就补齐全部</text>
+<rect fill="#fff" height="54" rx="4" stroke="#c9e6d9" width="240" x="42" y="318"></rect>
+<text fill="#2f7d5d" font-size="9" font-weight="700" text-anchor="middle" x="162" y="338">命中子分段 2</text>
+<text fill="#6b747f" font-size="8" text-anchor="middle" x="162" y="354">brotherChunkIndex = 1</text>
+<text fill="#6b747f" font-size="8" text-anchor="middle" x="162" y="366">brotherChunkTotal = 3</text>
+<path d="M282,345 L312,345" stroke="#2f7d5d" stroke-width="1.2"></path>
+<polygon fill="#2f7d5d" points="316,345 308,341 308,349"></polygon>
+<rect fill="#f4f0fb" height="54" rx="4" stroke="#ddd2f2" width="300" x="320" y="318"></rect>
+<text fill="#6f4fa8" font-size="9" font-weight="700" text-anchor="middle" x="470" y="338">自动补齐 1、2、3 三段</text>
+<text fill="#6b747f" font-size="8" text-anchor="middle" x="470" y="354">拼出完整上下文</text>
+<text fill="#98a1ac" font-size="8" text-anchor="middle" x="470" y="366">即使只命中了中间那段</text>
+<text fill="#6b747f" font-size="9" x="640" y="338">解决"命中中间段</text>
+<text fill="#6b747f" font-size="9" x="640" y="354">上下文不全"的问题</text>
+</svg>

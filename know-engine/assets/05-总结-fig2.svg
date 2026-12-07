@@ -1,0 +1,45 @@
+<svg font-family="-apple-system,PingFang SC,sans-serif" viewBox="0 0 840 600" xmlns="http://www.w3.org/2000/svg">
+<line stroke="#e3ded6" stroke-width="2" x1="70" x2="70" y1="26" y2="570"></line>
+<g>
+<circle cx="70" cy="44" fill="#2f7d5d" r="7"></circle>
+<text fill="#1d2126" font-size="12" font-weight="700" x="94" y="40">第 1 周 · 最小 RAG 闭环</text>
+<text fill="#6b747f" font-size="10.5" x="94" y="56">一份文档 → 切片 → 向量化 → 检索 → 回答</text>
+<rect fill="#eef7f2" height="24" rx="5" stroke="#c9e6d9" width="720" x="94" y="64"></rect>
+<text fill="#2f7d5d" font-size="10" x="106" y="80">验收：问文档里的内容，能答对；问文档外的，答"没找到"</text>
+<circle cx="70" cy="116" fill="#2f7d5d" r="7"></circle>
+<text fill="#1d2126" font-size="12" font-weight="700" x="94" y="112">第 2 周 · 切片质量</text>
+<text fill="#6b747f" font-size="10.5" x="94" y="128">父子分段 + 代码块保护 + 手工检查切片结果</text>
+<rect fill="#eef7f2" height="24" rx="5" stroke="#c9e6d9" width="720" x="94" y="136"></rect>
+<text fill="#2f7d5d" font-size="10" x="106" y="152">验收：抽 20 个切片，每个都能独立读懂，没有断章</text>
+<circle cx="70" cy="188" fill="#2c6bb0" r="7"></circle>
+<text fill="#1d2126" font-size="12" font-weight="700" x="94" y="184">第 3 周 · 检索质量</text>
+<text fill="#6b747f" font-size="10.5" x="94" y="200">混合检索（向量+全文）+ RRF 融合 + 本地 Rerank</text>
+<rect fill="#eef4fb" height="24" rx="5" stroke="#cfe0f2" width="720" x="94" y="208"></rect>
+<text fill="#2c6bb0" font-size="10" x="106" y="224">验收：准备 30 个问题，Top3 命中率 &gt; 70%</text>
+<circle cx="70" cy="260" fill="#2c6bb0" r="7"></circle>
+<text fill="#1d2126" font-size="12" font-weight="700" x="94" y="256">第 4 周 · 意图识别 + 改写</text>
+<text fill="#6b747f" font-size="10.5" x="94" y="272">Structured Output 约束 + 相关性判断 + 查询改写</text>
+<rect fill="#eef4fb" height="24" rx="5" stroke="#cfe0f2" width="720" x="94" y="280"></rect>
+<text fill="#2c6bb0" font-size="10" x="106" y="296">验收：无关问题不触发检索；口语化问题改写后能命中</text>
+<circle cx="70" cy="332" fill="#b07a14" r="7"></circle>
+<text fill="#1d2126" font-size="12" font-weight="700" x="94" y="328">第 5 周 · 流式 + 进度</text>
+<text fill="#6b747f" font-size="10.5" x="94" y="344">SSE 四类事件 + 装饰器注入进度 + 引用溯源</text>
+<rect fill="#fdf6e8" height="24" rx="5" stroke="#ecdcb8" width="720" x="94" y="352"></rect>
+<text fill="#b07a14" font-size="10" x="106" y="368">验收：等待时能看到"正在检索/正在生成"；回答能看到来源</text>
+<circle cx="70" cy="404" fill="#b07a14" r="7"></circle>
+<text fill="#1d2126" font-size="12" font-weight="700" x="94" y="400">第 6 周 · 第二个数据源</text>
+<text fill="#6b747f" font-size="10.5" x="94" y="416">加 Text2SQL 或 Text2Cypher（选一个）+ 路由 + Hybrid 聚合</text>
+<rect fill="#fdf6e8" height="24" rx="5" stroke="#ecdcb8" width="720" x="94" y="424"></rect>
+<text fill="#b07a14" font-size="10" x="106" y="440">验收：结构化问题能路由到正确源；失败能降级</text>
+<circle cx="70" cy="476" fill="#6f4fa8" r="7"></circle>
+<text fill="#1d2126" font-size="12" font-weight="700" x="94" y="472">第 7 周 · 健壮性</text>
+<text fill="#6b747f" font-size="10.5" x="94" y="488">JSON 修复管道 + 三级缓存 + 分布式锁 + 事件补偿</text>
+<rect fill="#f4f0fb" height="24" rx="5" stroke="#ddd2f2" width="720" x="94" y="496"></rect>
+<text fill="#6f4fa8" font-size="10" x="106" y="512">验收：故意让 LLM 返回坏 JSON，系统不崩；并发上传同一文档不产生重复分片</text>
+<circle cx="70" cy="548" fill="#6f4fa8" r="7"></circle>
+<text fill="#1d2126" font-size="12" font-weight="700" x="94" y="544">第 8 周 · 多格式 + 权限</text>
+<text fill="#6b747f" font-size="10.5" x="94" y="560">Excel 双模式 + 魔数检测 + 检索权限过滤</text>
+<rect fill="#f4f0fb" height="24" rx="5" stroke="#ddd2f2" width="720" x="94" y="568"></rect>
+<text fill="#6f4fa8" font-size="10" x="106" y="584">验收：上传 xlsx 改名成 xls 仍能解析；A 用户搜不到 B 用户的私有文档</text>
+</g>
+</svg>

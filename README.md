@@ -4,34 +4,40 @@
 
 | 系列 | 系统类型 | 核心看点 |
 |---|---|---|
-| [差旅 Agent](travel-agent/) | 多 Agent 协作 | 子 Agent 即 Tool、四层意图路由、跨线程上下文 |
-| [知识引擎](know-engine/) | 三源 RAG | Text2SQL / Text2Cypher、父子分段、异构结果聚合 |
+| [差旅 Agent](travel-agent/README.md) | 多 Agent 协作 | 子 Agent 即 Tool、四层意图路由、跨线程上下文 |
+| [知识引擎](know-engine/README.md) | 三源 RAG | Text2SQL / Text2Cypher、父子分段、异构结果聚合 |
 
-共 **12 篇、34 张手绘图**，纯静态页面，无构建步骤。
+共 **12 篇 Markdown、34 张架构图**，纯文本 + SVG，无构建步骤。
 
 ---
 
 ## 怎么看
 
-### 方式一：直接打开
+### 在代码托管平台
 
-双击 `index.html` 即可，所有页面用相对路径引用，本地文件打开就能读。
+直接点开对应 `.md` 文件，Gitee / GitHub 会自动渲染 Markdown 与内嵌的 SVG 图。
 
-### 方式二：起个本地服务（推荐）
+**入门路径**：[`travel-agent/00-总览.md`](travel-agent/00-总览.md) → [`know-engine/00-背景.md`](know-engine/00-背景.md)
+
+### 在本地
+
+任意 Markdown 阅读器都可以：Typora、Obsidian、VS Code（内置预览 `⌘⇧V`）、MacDown。
 
 ```bash
-# 任选一种
-python3 -m http.server 8080
-npx serve .
+# VS Code 打开整个目录，逐篇预览
+code .
+
+# 或 Typora 直接打开单篇
+open -a Typora travel-agent/00-总览.md
 ```
 
-然后访问 `http://localhost:8080`。
+### 导出 PDF / Word
 
-> 直接双击也能看，但如果浏览器有本地文件安全策略限制，起服务更稳。
+Markdown 本身是纯文本，需要 PDF 时用编辑器的导出功能：
 
-### 方式三：静态托管
-
-整个目录可直接部署到 Gitee Pages / GitHub Pages / Vercel / 任意静态服务器，**无需构建**。
+- **Typora**：文件 → 导出 → PDF / Word / HTML
+- **VS Code**：安装 `Markdown PDF` 插件，右键「Export (pdf)」
+- **Pandoc**：`pandoc 00-总览.md -o 00-总览.pdf`
 
 ---
 
@@ -39,27 +45,28 @@ npx serve .
 
 ```
 .
-├── index.html              ← 入口页（从这里开始）
-├── README.md
+├── README.md               ← 本文件
 ├── travel-agent/           ← 差旅 Agent 系列
-│   ├── 00-总览.html         业务背景 · 技术栈 · 总体架构图 · 接手须知
-│   ├── 01-架构.html         三条边界：模块 / 能力 / 安全
-│   ├── 02-流程.html         ReAct 循环 · 四层意图路由
-│   ├── 03-时序.html         请求时序 · 跨线程上下文传导
-│   ├── 04-方法论.html       Token 治理 · 熔断降级 · 三层记忆
-│   ├── 05-总结.html         12 条经验 · 5 个坑 · 8 周复刻路径
-│   └── style.css
+│   ├── README.md           系列导航
+│   ├── 00-总览.md          业务背景 · 技术栈 · 总体架构图 · 接手须知
+│   ├── 01-架构.md          三条边界：模块 / 能力 / 安全
+│   ├── 02-流程.md          ReAct 循环 · 四层意图路由
+│   ├── 03-时序.md          请求时序 · 跨线程上下文传导
+│   ├── 04-方法论.md        Token 治理 · 熔断降级 · 三层记忆
+│   ├── 05-总结.md          12 条经验 · 5 个坑 · 8 周复刻路径
+│   └── assets/             17 张 SVG 架构图
 └── know-engine/            ← 知识引擎系列
-    ├── 00-背景.html         业务背景 · 技术栈 · 总体架构 · 两条链路
-    ├── 01-架构.html         五层职责与三条边界
-    ├── 02-检索.html         检索链六阶段 · 三源路由 · Hybrid 聚合
-    ├── 03-入库.html         入库链四阶段 · 三类切片难点
-    ├── 04-设计.html         八个工程手法
-    ├── 05-总结.html         10 条经验 · 5 个坑 · 8 周复刻路径
-    └── style.css
+    ├── README.md           系列导航
+    ├── 00-背景.md          业务背景 · 技术栈 · 总体架构 · 两条链路
+    ├── 01-架构.md          五层职责与三条边界
+    ├── 02-检索.md          检索链六阶段 · 三源路由 · Hybrid 聚合
+    ├── 03-入库.md          入库链四阶段 · 三类切片难点
+    ├── 04-设计.md          八个工程手法
+    ├── 05-总结.md          10 条经验 · 5 个坑 · 8 周复刻路径
+    └── assets/             17 张 SVG 架构图
 ```
 
-每个系列都可独立拷贝使用，`style.css` 是系列内共用样式，**必须和 HTML 同目录**。
+两个系列**完全独立**，可以单独拷走某一个目录使用。
 
 ---
 
@@ -69,7 +76,7 @@ npx serve .
 
 | 你的目的 | 路线 |
 |---|---|
-| **快速了解两个系统** | `index.html` → 两个系列的 00 篇 |
+| **快速了解两个系统** | 两个系列的 `00` 篇 |
 | **架构师 / 技术评审** | 00 篇总体架构图 → 01 篇分层 → 04 篇关键设计 |
 | **要做技术分享** | 00 篇总览 → 05 篇（经验与坑，可直接用） |
 | **要从零做类似系统** | 05 篇「复刻路径」，有按周拆分的实施顺序和验收标准 |
@@ -79,11 +86,18 @@ npx serve .
 
 ## 关于图
 
-所有图都是**内联 SVG**，不依赖外部图片：
+34 张图都是**手绘 SVG**，存放在各系列的 `assets/` 下，由 Markdown 以相对路径引用：
 
-- 浏览器打印成 PDF（已做打印适配，导航栏自动隐藏）
-- 右键「检查元素」复制 SVG 源码，贴进 PPT / 飞书文档
-- 用 draw.io「导入 SVG」二次编辑
+```markdown
+![图 2-1 ReAct 循环](assets/travel-agent-02-fig1.svg)
+```
+
+用法：
+
+- **矢量无损**：任意缩放不失真，适配高 DPI 屏幕与打印
+- **可二次编辑**：用 draw.io / Figma / Illustrator「导入 SVG」后可改
+- **可换格式**：需要 PNG 时用 `rsvg-convert -o fig.png fig.svg`，或浏览器截图
+- **无外部依赖**：不依赖图床、CDN，clone 下来就能看
 
 图的设计原则是**能照着实现**：每张都标注了数据流向、输入输出、或决策条件，不是示意性插图。
 
