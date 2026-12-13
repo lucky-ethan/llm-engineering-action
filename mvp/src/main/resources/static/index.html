@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>行知 · 差旅助手</title>
+  <link rel="icon" href="/mark.svg">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/retrieval.css">
+  <link rel="stylesheet" href="/usage.css">
+  <script defer src="/usage.js"></script>
+  <script defer src="/app.js"></script>
+  <script defer src="/retrieval.js"></script>
+  <link rel="stylesheet" href="/workspace.css">
+  <script defer src="/workspace.js"></script>
+</head>
+<body class="booting">
+  <section id="auth" hidden>
+    <div class="auth-card">
+      <div class="auth-art">
+        <div class="brand"><img src="/mark.svg" width="37" height="37" alt="">行知<span>差旅助手</span></div>
+        <div class="auth-welcome"><h1>从计划到报销，<br>把行程放在一起。</h1>
+        <p>查制度、核对订单，接着上次的计划往下聊。</p></div>
+        <img src="/landscape.svg" alt="">
+      </div>
+      <form id="auth-form">
+        <small>本机工作区</small>
+        <h2 id="auth-title">登录行知</h2>
+        <p id="auth-note"></p>
+        <label>账号<input id="login-name" maxlength="32" required minlength="2" autocomplete="username" placeholder="输入账号"></label>
+        <label>密码<input id="login-password" type="password" autocomplete="current-password" minlength="8" maxlength="128" placeholder="至少 8 个字符" required></label>
+        <p id="auth-error" role="alert"></p>
+        <button class="primary" id="auth-submit">登录</button>
+        <button id="auth-switch" type="button">创建账号</button>
+      </form>
+    </div>
+  </section>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="sidebar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></symbol>
+    <symbol id="bubble" viewBox="0 0 24 24"><path d="M21 11.5a9 9 0 0 1-9.4 9A10 10 0 0 1 7 19.3l-4 1.1 1.3-4a9 9 0 1 1 16.7-4.9Z"/></symbol>
+    <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5Q16 3 12 6Zm0 0v14"/></symbol>
+    <symbol id="file" viewBox="0 0 24 24"><path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10l-7-7Zm0 0v7h7M8 13h8m-8 4h5"/></symbol>
+    <symbol id="bin" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15m-9 4v7m4-7v7"/></symbol>
+    <symbol id="upload" viewBox="0 0 24 24"><path d="M12 15V3m-5 5 5-5 5 5M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+    <symbol id="up" viewBox="0 0 24 24"><path d="M12 20V4M5 11l7-7 7 7"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2"/></symbol>
+    <symbol id="map" viewBox="0 0 24 24"><path d="m2 6 7-3 6 3 7-3v15l-7 3-6-3-7 3V6Zm7-3v15m6-12v15"/></symbol>
+    <symbol id="calc" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="3"/><path d="M8 7h8m-8 5h.1m3.9 0h.1m3.9 0h.1M8 16h.1m3.9 0h.1m3.9 0h.1" stroke-width="2.25"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></symbol>
+    <symbol id="clip" viewBox="0 0 24 24"><path d="M20 11 11 20a5.65 5.65 0 0 1-8-8l9-9a4 4 0 0 1 6 6l-9 9a2.1 2.1 0 0 1-3-3l8-8"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+    <symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.4"/><path d="m16 16 5 5"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="layers" viewBox="0 0 24 24"><path d="M2 7 12 2l10 5-10 5L2 7Zm0 5 10 5 10-5M2 17l10 5 10-5"/></symbol>
+    <symbol id="rank" viewBox="0 0 24 24"><path d="M7 20V4m-4 4 4-4 4 4m6-4v16m-4-4 4 4 4-4"/></symbol>
+    <symbol id="chart" viewBox="0 0 24 24"><path d="M3 20h18M6 16v-5m6 5V4m6 12V8" stroke-linecap="round" stroke-width="2.2"/></symbol>
+    <symbol id="stop" viewBox="0 0 24 24"><rect x="5.5" y="5.5" width="13" height="13" rx="2" fill="currentColor"/></symbol>
+  </svg>
+  <button id="backdrop" aria-label="关闭侧栏"></button>
+  <aside id="rail">
+    <div class="brand"><img src="/mark.svg" width="36" height="36" alt="">行知<span>差旅助手</span></div>
+    <button id="new"><svg><use href="#plus"/></svg>新对话</button>
+    <button id="desk-open"><svg><use href="#layers"/></svg>工作台 <span>订单 · 偏好 · 用量</span></button>
+    <section id="library">
+      <div class="label">知识库 <span id="count">0</span></div>
+      <div id="docs"></div>
+      <button class="upload" id="upload"><svg><use href="#upload"/></svg>上传文档</button>
+      <p class="hint">PDF、Excel、CSV、Markdown、TXT</p>
+    </section>
+    <section class="recents">
+      <div class="label">最近对话</div>
+      <div id="history"></div>
+    </section>
+    <button id="identity"><span id="avatar"></span><span><b id="display-name"></b><small id="display-team"></small></span><svg><use href="#arrow"/></svg></button>
+  </aside>
+  <main>
+    <header>
+      <button id="toggle" class="icon" aria-label="切换侧栏" title="切换侧栏"><svg><use href="#sidebar"/></svg></button>
+      <span id="title">新对话</span>
+      <button id="preview" title="检索预览" aria-label="检索预览"><svg><use href="#search"/></svg><span>检索预览</span></button>
+      <button id="token-meter" aria-label="Token 用量" title="Token 用量"><svg><use href="#chart"/></svg><span>Token 用量</span></button>
+      <button id="model" title="点击刷新模型状态"><i></i><span>连接模型中</span></button>
+    </header>
+    <div id="stage">
+      <section id="intro">
+        <img class="landscape" src="/landscape.svg" alt="">
+        <div class="greeting"><h1>这次出差，去哪里？</h1>
+        <p>查差旅制度、算费用，或一起规划行程。</p></div>
+      </section>
+      <section id="feed" aria-label="对话记录" aria-live="polite"></section>
+      <div id="dock">
+        <form id="composer">
+          <div id="chat-options" hidden>
+            <button id="scope" type="button" title="取消文档范围" hidden><svg><use href="#file"/></svg><span></span><svg><use href="#close"/></svg></button>
+            <div class="chat-strategy">
+              <select id="chat-retrieval" aria-label="对话检索方式" title="本轮文档召回方式">
+                <option value="hybrid">混合召回</option>
+                <option value="bm25">关键词</option>
+                <option value="vector">向量</option>
+              </select>
+              <label class="rank-toggle" hidden><input id="chat-rerank" type="checkbox">BGE 重排</label>
+            </div>
+          </div>
+          <textarea rows="2" maxlength="1500" id="prompt" aria-label="输入问题" placeholder="输入你的问题，或上传一份差旅文档…" required></textarea>
+          <div class="actions">
+            <button type="button" title="上传到本地知识库" aria-label="上传到本地知识库" class="icon" id="attach"><svg><use href="#clip"/></svg></button>
+            <button type="button" id="mode" aria-pressed="false" title="开启后，只依据知识库回答"><svg><use href="#book"/></svg>仅查知识库<svg class="tick"><use href="#check"/></svg></button>
+            <button id="send" type="submit" title="发送" aria-label="发送" disabled><svg><use href="#up"/></svg></button>
+          </div>
+        </form>
+        <div id="examples">
+          <button data-example="policy"><span><svg><use href="#book"/></svg></span><b>查制度</b><svg><use href="#arrow"/></svg><p>上海酒店每晚能报销多少？</p></button>
+          <button data-example="cost"><span><svg><use href="#calc"/></svg></span><b>算预算</b><svg><use href="#arrow"/></svg><p>估算 3 天 2 晚的差旅费用</p></button>
+          <button data-example="trip"><span><svg><use href="#map"/></svg></span><b>排行程</b><svg><use href="#arrow"/></svg><p>规划杭州两天的出差行程</p></button>
+        </div>
+        <nav id="more-examples" aria-label="示例任务"><button data-ask="请查本月订单，再查杭州办公室附近的协议酒店">订单与图谱</button>
+          <button data-ask="帮我比较上海的酒店价格和高铁票价">模拟比价</button><button data-ask="我有哪些已保存的偏好？">查看偏好</button></nav>
+        <p id="notice">AI 生成内容仅供参考，费用与制度请以实际凭证和文件为准。</p>
+      </div>
+    </div>
+  </main>
+  <dialog id="usage-panel" aria-labelledby="usage-title">
+    <div class="lookup-heading">
+      <div class="lens"><svg><use href="#chart"/></svg></div>
+      <div><h2 id="usage-title">Token 用量</h2><p>对话、摘要与向量计算分开统计</p></div>
+      <button id="usage-close" class="icon" aria-label="关闭用量"><svg><use href="#close"/></svg></button>
+    </div>
+    <div id="usage-body">
+      <section id="conversation-usage"></section>
+      <details id="governance-settings">
+        <summary>当前对话的治理设置</summary>
+        <p class="usage-caption">下次提问生效。P0 固定前缀始终启用，实际复用量由模型返回。</p>
+        <label><input type="checkbox" id="fold-skills">P1 · 折叠已读取的行程规划指南</label>
+        <label id="reload-row" hidden><input type="checkbox" id="reload-skill">下一轮自动对话重新加载指南</label>
+        <label><input type="checkbox" id="compact-tools">P2 · 精简发给模型的工具结果</label>
+        <label><input type="checkbox" id="auto-summary">P3 · 自动摘要较早的历史消息</label>
+        <label>触发阈值
+          <select id="summary-threshold">
+            <option value="">服务默认</option>
+            <option value="512">512 Token（演示）</option>
+            <option value="1200">1,200 Token</option>
+            <option value="2400">2,400 Token</option>
+            <option value="4000">4,000 Token</option>
+          </select>
+        </label>
+        <p class="usage-caption" id="threshold-note">摘要会额外调用一次本机聊天模型。只查知识库时跳过历史和指南。</p>
+      </details>
+      <form id="quota"><label>对话预算<input id="budget-limit" type="number" min="0" max="100000000" step="1" required></label><button class="soft">保存</button>
+        <p class="usage-caption">累计达到预算后，暂停后续请求。当前轮可能超过预算，填 0 表示不设限。</p>
+        <p class="quota-note" role="status"></p></form>
+      <button id="see-insights" class="soft">查看历史用量与趋势</button>
+      <section id="service-usage" aria-live="polite"></section>
+      <p class="usage-caption">缓存读取已计入输入。对话总量包含输入、输出和自动摘要。向量模型单独计数，BGE 本地重排耗时见检索详情。</p>
+    </div>
+  </dialog>
+  <dialog id="lookup" aria-labelledby="lookup-title">
+    <div class="lookup-heading">
+      <div class="lens"><svg><use href="#search"/></svg></div>
+      <div><h2 id="lookup-title">检索预览</h2><p>对比召回和重排，查看原文与缓存命中。</p></div>
+      <button class="icon" id="dismiss" aria-label="关闭预览"><svg><use href="#close"/></svg></button>
+    </div>
+    <form id="search-form">
+      <div class="query-line">
+        <input id="query" aria-label="检索关键词" placeholder="输入关键词或问题" maxlength="1500" required autocomplete="off">
+        <button id="search-btn" type="submit">检索</button>
+      </div>
+      <div class="search-filters">
+        <label>范围<select id="collection" aria-label="检索范围"><option value="">全部文档</option></select></label>
+        <button id="use-query" type="button">带入对话<svg><use href="#arrow"/></svg></button>
+      </div>
+      <div class="retrieval-row">
+        <div id="strategies" role="group" aria-label="检索方式">
+          <button type="button" data-route="hybrid" aria-pressed="true" title="合并 BM25 与余弦相似度排名">混合召回</button>
+          <button type="button" data-route="bm25" aria-pressed="false" title="仅进行 BM25 关键词匹配">关键词</button>
+          <button type="button" data-route="vector" aria-pressed="false" title="仅按向量语义相似度检索">向量</button>
+        </div>
+        <label class="rank-toggle"><input type="checkbox" id="rerank" disabled><span>BGE 重排</span></label>
+        <span id="index-state" role="status"></span>
+      </div>
+    </form>
+    <div id="results" aria-live="polite"></div>
+  </dialog>
+  <dialog id="desk" aria-labelledby="desk-title">
+    <div class="desk-top">
+      <div><h2 id="desk-title">工作台</h2><small id="desk-sub"></small></div>
+      <button id="desk-close" class="icon" aria-label="关闭工作台"><svg><use href="#close"/></svg></button>
+    </div>
+    <nav id="desk-nav" aria-label="工作台导航"></nav>
+    <div id="desk-message" hidden role="status"></div>
+    <div id="desk-main"></div>
+  </dialog>
+  <input id="picker" type="file" accept=".md,.txt,.pdf,.csv,.xls,.xlsx" hidden>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>
