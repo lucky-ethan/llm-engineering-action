@@ -10,20 +10,20 @@
 ollama list
 ollama pull qwen3.5:9b
 ollama pull qwen3-embedding:0.6b
-./mvp/run-all.sh
+./travel-agent/code/run-all.sh
 ```
 
 1. 打开 [http://127.0.0.1:8787/](http://127.0.0.1:8787/)，首次访问创建管理员。账号可用 2～32 个汉字、英文字母、数字或 `_.-`，密码 8～128 个字符。无预设密码或邮件找回功能。
 2. 左栏「工作台」提供差旅订单、长期偏好、资料与导入、用量趋势和账号权限。管理员另有「运行状态」。在不同浏览器配置文件或无痕窗口中注册普通成员，可验证协作与隔离。
 3. 在首页点「订单与图谱」，再点发送。展开「任务进度」和两张结果卡中的参数化查询。首次图谱查询会启动本机 Neo4j，首次复合意图分类还可能需要载入 Ollama 模型。
-4. 在终端按 Ctrl+C 停止 Java 应用和归它管理的子进程。若还要停止 Docker 服务，执行 `./mvp/run-all.sh stop`。容器数据卷会保留。若其他入口也在使用同一 Qdrant，请先协调停机。
+4. 在终端按 Ctrl+C 停止 Java 应用和归它管理的子进程。若还要停止 Docker 服务，执行 `./travel-agent/code/run-all.sh stop`。容器数据卷会保留。若其他入口也在使用同一 Qdrant，请先协调停机。
 
 首次运行需联网获取 Java 依赖、镜像和本机模型文件。启动脚本会检查本地权重和分词器。日常模型推理、检索、订单和图谱查询均走本机。启动入口、命中率对照、三级缓存与 P0～P3 治理见[检索及用量说明](README.md)。
 
 | 运行入口 | 文档及业务数据 | 向量、重排和图谱 |
 |---|---|---|
 | [run-all.sh](run-all.sh) | 8787，MySQL、Redis。图谱在 `data/full/.neo4j` | Qdrant、BGE、独立 Neo4j 进程、Python stdio MCP |
-| [run-stack.sh](run-stack.sh) | 默认 8788，使用上面同一 MySQL 库和 Redis | 使用已有配置。需要本地图谱时先执行 `./mvp/graph/build.sh` |
+| [run-stack.sh](run-stack.sh) | 默认 8788，使用上面同一 MySQL 库和 Redis | 使用已有配置。需要本地图谱时先执行 `./travel-agent/code/graph/build.sh` |
 | [run-search.sh](run-search.sh) | 8787，文件库、`data/.workspace` 中的 H2 | Qdrant、BGE。若已构建则可启动本地图谱 |
 | [run.sh](run.sh) | 8787，同一文件库和 H2 | 可离线使用已有组件。可设置 `VECTOR_BACKEND=local` 只用精确余弦向量 |
 
@@ -97,7 +97,7 @@ SQL 和 Cypher 只处理上述业务字段与关系，未覆盖的条件可能�
 `GET /api/status`、`GET /api/auth/me` 和认证入口可用于首次访问。其余业务接口都需要登录 Cookie。脚本可复用 [desk_client.py](desk_client.py) 的登录函数。它仅连接回环地址，凭据和 Cookie 保存在当前进程，退出时尝试注销。以下例子读取当前账号的状态。
 
 ```bash
-cd mvp
+cd travel-agent/code
 python3 -c 'import json,desk_client; c=desk_client.authenticated_client(8787); print(json.load(c.open("http://127.0.0.1:8787/api/insights"))["total"])'
 ```
 
@@ -121,7 +121,7 @@ SSE 按事件类型交付。`route` 展示识别层级、改写和降级原因�
 
 ### 回归命令
 
-在 `mvp/` 下执行。前两项为本地构建，首次需要 Maven 下载依赖。Java 测试使用临时目录、H2 与本机模拟接口。两个 Python 脚本需已启动的应用及登录账号，会产生本机模型用量。
+在 `travel-agent/code/` 下执行。前两项为本地构建，首次需要 Maven 下载依赖。Java 测试使用临时目录、H2 与本机模拟接口。两个 Python 脚本需已启动的应用及登录账号，会产生本机模型用量。
 
 ```bash
 mvn test

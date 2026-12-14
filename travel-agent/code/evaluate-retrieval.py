@@ -65,7 +65,7 @@ def main():
     version = hashlib.sha256(example.read_bytes()).hexdigest()
     sample = next((d for d in request("documents") if d["version"] == version), None)
     if not sample:
-        sys.exit("当前知识库没有与示例相同的文档。可在检索预览中添加示例制度，或上传 mvp/src/main/resources/static/example.md。")
+        sys.exit("当前知识库没有与示例相同的文档。可在检索预览中添加示例制度，或上传 travel-agent/code/src/main/resources/static/example.md。")
     index = request("knowledge/index")
     backend = index["database"]["backend"]
     if args.require_qdrant and backend != "qdrant":

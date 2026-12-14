@@ -5,7 +5,7 @@ cd "$(dirname "$0")"
 umask 077
 case "${1:-start}" in
   start|db|stop) ;;
-  *) echo '用法：./mvp/run-search.sh [start|db|stop]' >&2; exit 1 ;;
+  *) echo '用法：./travel-agent/code/run-search.sh [start|db|stop]' >&2; exit 1 ;;
 esac
 
 if [ ! -e .qdrant.env ]; then

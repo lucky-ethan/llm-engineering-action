@@ -8,7 +8,7 @@ case "${1:-start}" in
   stop)
     ./run-stack.sh stop
     exec ./run-search.sh stop ;;
-  *) echo '用法 ./mvp/run-all.sh [start|stop]' >&2; exit 1 ;;
+  *) echo '用法 ./travel-agent/code/run-all.sh [start|stop]' >&2; exit 1 ;;
 esac
 if [ "${GRAPH_BACKEND:-local}" = local ]; then ./graph/build.sh; fi
 ./run-search.sh db

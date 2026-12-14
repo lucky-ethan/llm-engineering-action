@@ -19,26 +19,26 @@ ollama pull qwen3.5:9b
 
 | 入口 | 适用场景 |
 |---|---|
-| `./mvp/run-all.sh` | 完整工作区。启动本机 MySQL、Redis、Qdrant，校验 BGE 和分词器，构建 Neo4j 子进程，按需连接 MCP。需 Docker Compose v2、Python 3 和 openssl |
-| `./mvp/run-search.sh` | 启动独立 Qdrant，安装并校验 BGE，启动 Java 应用。另需运行中的 Docker、Compose v2、Python 3 和 openssl |
-| `./mvp/run.sh` | 不启动容器、不下载模型。首次使用时用进程内向量检索，已有 `.qdrant.env` 时连接那个本机 Qdrant。已安装 BGE 时默认启用 |
-| `VECTOR_BACKEND=local RERANK_ENABLED=false ./mvp/run.sh` | 使用本地精确余弦检索，默认关闭重排，适合对照实验 |
+| `./travel-agent/code/run-all.sh` | 完整工作区。启动本机 MySQL、Redis、Qdrant，校验 BGE 和分词器，构建 Neo4j 子进程，按需连接 MCP。需 Docker Compose v2、Python 3 和 openssl |
+| `./travel-agent/code/run-search.sh` | 启动独立 Qdrant，安装并校验 BGE，启动 Java 应用。另需运行中的 Docker、Compose v2、Python 3 和 openssl |
+| `./travel-agent/code/run.sh` | 不启动容器、不下载模型。首次使用时用进程内向量检索，已有 `.qdrant.env` 时连接那个本机 Qdrant。已安装 BGE 时默认启用 |
+| `VECTOR_BACKEND=local RERANK_ENABLED=false ./travel-agent/code/run.sh` | 使用本地精确余弦检索，默认关闭重排，适合对照实验 |
 
-第一次运行 [检索启动脚本](run-search.sh)会拉取 [Qdrant](https://qdrant.tech/documentation/quickstart/) 镜像，下载约 283 MiB 的[量化 ONNX 权重及分词器](https://huggingface.co/onnx-community/bge-reranker-base-ONNX)。默认聊天模型还会使用约 12 MiB 的 [Qwen3.5-9B 分词器](https://huggingface.co/Qwen/Qwen3.5-9B/tree/c202236235762e1c871ad0ccb60c8ee5ba337b9a)估算文本长度。[下载器](download-reranker.py)固定版本并逐文件核对 SHA-256，验证成功后才替换文件。模型放在 `mvp/models/`，不会打进 JAR。应用在本机完成推理，文档和问题不会发送到模型下载站。
+第一次运行 [检索启动脚本](run-search.sh)会拉取 [Qdrant](https://qdrant.tech/documentation/quickstart/) 镜像，下载约 283 MiB 的[量化 ONNX 权重及分词器](https://huggingface.co/onnx-community/bge-reranker-base-ONNX)。默认聊天模型还会使用约 12 MiB 的 [Qwen3.5-9B 分词器](https://huggingface.co/Qwen/Qwen3.5-9B/tree/c202236235762e1c871ad0ccb60c8ee5ba337b9a)估算文本长度。[下载器](download-reranker.py)固定版本并逐文件核对 SHA-256，验证成功后才替换文件。模型放在 `travel-agent/code/models/`，不会打进 JAR。应用在本机完成推理，文档和问题不会发送到模型下载站。
 
 先用 Ctrl+C 停止 Java 应用，Qdrant 仍可独立运行。下列命令分别用于管理容器和单独安装模型。
 
 ```bash
-./mvp/run-all.sh stop          # 停止完整工作区的容器，保留数据卷
-./mvp/run-search.sh stop       # 停止 Qdrant，保留数据卷
-./mvp/run-search.sh db         # 只启动 Qdrant
-python3 mvp/download-reranker.py  # 只安装或校验 BGE
-python3 mvp/download-reranker.py --chat-tokenizer  # 只安装或校验聊天分词器
+./travel-agent/code/run-all.sh stop          # 停止完整工作区的容器，保留数据卷
+./travel-agent/code/run-search.sh stop       # 停止 Qdrant，保留数据卷
+./travel-agent/code/run-search.sh db         # 只启动 Qdrant
+python3 travel-agent/code/download-reranker.py  # 只安装或校验 BGE
+python3 travel-agent/code/download-reranker.py --chat-tokenizer  # 只安装或校验聊天分词器
 ```
 
 右上角显示聊天模型状态。「检索预览」展示向量索引与重排状态，展开来源可以查看每路排名。聊天模型离线时仍可检索，明确的预算计算也可离线使用。
 
-脚本会在源码变更后重新打包。用 Ctrl+C 停止服务，再重新构建。也可以在 `mvp/` 下运行 `mvn package` 和 `java -jar target/travel-desk.jar`，或者让 IntelliJ IDEA 导入 `mvp/pom.xml`，将工作目录设为 `mvp/` 并启动 `TravelDesk.main`。
+脚本会在源码变更后重新打包。用 Ctrl+C 停止服务，再重新构建。也可以在 `travel-agent/code/` 下运行 `mvn package` 和 `java -jar target/travel-desk.jar`，或者让 IntelliJ IDEA 导入 `travel-agent/code/pom.xml`，将工作目录设为 `travel-agent/code/` 并启动 `TravelDesk.main`。
 
 ## Token 用量与治理
 
@@ -71,7 +71,7 @@ P3 默认阈值为 2400，按历史消息正文估算。新进入可摘要范围
 先启动应用和本机模型，完成本机注册。评测脚本提示输入账号和密码。非交互运行可通过环境设置 `TRAVEL_USER`、`TRAVEL_PASSWORD`。推荐使用普通测试账号，避免已有偏好影响比较。在仓库根目录运行以下命令会产生实际用量，保留知识库原样。
 
 ```bash
-python3 mvp/evaluate-tokens.py --port 8787
+python3 travel-agent/code/evaluate-tokens.py --port 8787
 ```
 
 [对照脚本](evaluate-tokens.py)复测相同前缀，比较指南全文与折叠、工具结果原文与精简，以及未压缩、首次摘要和复用摘要三种历史。P2 使用与内置示例 SHA-256 一致的文档，缺少示例时明确跳过。首次摘要会有额外开销，可能要多轮复用才有净收益。模型输出、缓存和压缩效果会随本机状态和输入变化。
@@ -100,7 +100,7 @@ BM25 和向量各自排名，RRF 把名次转换为分数。BGE 的原始输出�
 
 ### Qdrant 同步与故障恢复
 
-- [独立容器](compose-qdrant.yaml)只向本机发布 `127.0.0.1:16333`。专用卷保存向量。首次启动用 openssl 生成密钥，写入仅当前用户可读的 `mvp/.qdrant.env`。密钥、模型、上传文件和构建目录均已被 Git 忽略。
+- [独立容器](compose-qdrant.yaml)只向本机发布 `127.0.0.1:16333`。专用卷保存向量。首次启动用 openssl 生成密钥，写入仅当前用户可读的 `travel-agent/code/.qdrant.env`。密钥、模型、上传文件和构建目录均已被 Git 忽略。
 - 每个文件目录或 MySQL 实例使用独立集合，集合名由存储位置摘要和维度组成。每个点保存一个子段向量，附带知识库摘要、文档 ID、向量版本摘要和子段偏移。原文、文件名和问题文本不写入 Qdrant。向量仍属于敏感数据，请限制卷和密钥的访问。
 - 启动时检查旧索引，向量版本包含文档内容、嵌入模型和分段版本。缺失的点按每批最多 48 条幂等写入。覆盖和删除会淘汰旧版本。检索使用[带版本过滤的查询](https://api.qdrant.tech/api-reference/search/query-points)，并校验命中点的 ID 与偏移。回溯父段前再次核对版本，避免读到并发替换的文档。
 - Qdrant 不可用、同步等待超过 2 秒或选定范围内点数不完整时，使用相同模型的本地矩阵做精确检索。同步或查询失败后约 15 秒自动重试，再次检索也会触发恢复。向量在本地和 Qdrant 各有一份，便于这个单机示例恢复服务。仍应按下文给出的知识库容量限制使用。
@@ -113,9 +113,9 @@ BM25 和向量各自排名，RRF 把名次转换为分数。BGE 的原始输出�
 启动应用并保留原版示例制度，在仓库根目录执行以下命令。脚本只需 Python 3 标准库，使用检索接口，不生成答案或修改文档。数据库版可加 `--port 8788`。
 
 ```bash
-python3 mvp/evaluate-retrieval.py
+python3 travel-agent/code/evaluate-retrieval.py
 # 两项都必须生效，缺少服务或发生回退时退出
-python3 mvp/evaluate-retrieval.py --require-qdrant --require-rerank
+python3 travel-agent/code/evaluate-retrieval.py --require-qdrant --require-rerank
 ```
 
 [对照脚本](evaluate-retrieval.py)按内容摘要选中示例制度，列出每道题返回的父段编号。16 条有答案的问题统计预期章节是否排在首位和前三位，另有 4 条无关问题检查空结果。发生降级时脚本会停止，避免把关键词回退计入向量成绩。这些问题包含用于选择阈值的样例，不能用来推断其他知识库的准确率。
@@ -171,7 +171,7 @@ python3 mvp/evaluate-retrieval.py --require-qdrant --require-rerank
 - 向量化期间可先按关键词检索。需要向量时，应用最多等待索引任务 6 秒，超时后混合模式暂用 BM25，后台继续建索引。查询向量计算另有请求超时。只使用范围内所有文档均已完成的索引，避免偏向先完成的文件。预览的索引进度只统计账号可访问的范围，检索本身遵守所选范围。
 - [缓存](src/main/java/local/assistant/ParentCache.java)存放父段原文。L1 每次检索新建 HashMap，L2 有效期 30 秒，L3 是持久化数据源。相同父段的并发冷读取在当前进程内合并。原文缺失时短暂缓存空值，读写异常不会当作空值。Redis 故障时直接回查 MySQL，界面提示降级。
 - 缓存键包含分段版本、文件名摘要、内容 SHA-256 和父段编号。同名覆盖后切换版本并清理旧键，删除文档后不再检索其索引。已展示的引用随对应账号的对话保存，直到删除该会话。
-- 本地模式将可检索文本保存在 `mvp/data/`，新上传的资料使用内部文件名，账号与原文件名映射保存在 `.workspace/`。重启时重建关键词索引。使用网页或接口更新文件，手工修改目录后需要重启应用。首次创建目录时会写入一份虚构的差旅管理办法。
+- 本地模式将可检索文本保存在 `travel-agent/code/data/`，新上传的资料使用内部文件名，账号与原文件名映射保存在 `.workspace/`。重启时重建关键词索引。使用网页或接口更新文件，手工修改目录后需要重启应用。首次创建目录时会写入一份虚构的差旅管理办法。
 
 ## 可选的 Redis + MySQL 模式
 
@@ -183,14 +183,14 @@ python3 mvp/evaluate-retrieval.py --require-qdrant --require-rerank
 安装并启动 Docker 和 Compose v2，再运行以下脚本。需要系统提供 `openssl` 生成本机密码。
 
 ```bash
-./mvp/run-stack.sh
+./travel-agent/code/run-stack.sh
 ```
 
-脚本首次运行生成仅当前用户可读的 `mvp/.stack.env`，启动 [MySQL 与 Redis](compose.yaml)，就绪后启动应用。SQL 模式使用独立知识库，首次空库会写入示例制度。已有文件库中的个人资料不会自动复制。MySQL 将可检索文本与父段保存到 `travel_document` 和 `knowledge_segment`，覆盖在同一事务内执行。重启应用时从文档重建本进程的子段索引。使用单个应用进程管理同一知识库，多进程索引同步未实现。
+脚本首次运行生成仅当前用户可读的 `travel-agent/code/.stack.env`，启动 [MySQL 与 Redis](compose.yaml)，就绪后启动应用。SQL 模式使用独立知识库，首次空库会写入示例制度。已有文件库中的个人资料不会自动复制。MySQL 将可检索文本与父段保存到 `travel_document` 和 `knowledge_segment`，覆盖在同一事务内执行。重启应用时从文档重建本进程的子段索引。使用单个应用进程管理同一知识库，多进程索引同步未实现。
 
-要让 SQL 版也使用 Qdrant 和 BGE，先执行 `./mvp/run-search.sh db` 和 `python3 mvp/download-reranker.py`，再运行 `./mvp/run-stack.sh`。文件库与 SQL 库可以连接同一个 Qdrant 服务，各自独立建索引。
+要让 SQL 版也使用 Qdrant 和 BGE，先执行 `./travel-agent/code/run-search.sh db` 和 `python3 travel-agent/code/download-reranker.py`，再运行 `./travel-agent/code/run-stack.sh`。文件库与 SQL 库可以连接同一个 Qdrant 服务，各自独立建索引。
 
-先用 Ctrl+C 停应用，再执行 `./mvp/run-stack.sh stop` 停止容器。MySQL 的命名卷会保留数据，请一并保留 `.stack.env`，不要将其提交到 Git 或对外分享。两个服务只向本机回环地址发布端口。
+先用 Ctrl+C 停应用，再执行 `./travel-agent/code/run-stack.sh stop` 停止容器。MySQL 的命名卷会保留数据，请一并保留 `.stack.env`，不要将其提交到 Git 或对外分享。两个服务只向本机回环地址发布端口。
 
 | 环境变量 | 默认值 | 用途 |
 |---|---|---|
@@ -206,19 +206,19 @@ python3 mvp/evaluate-retrieval.py --require-qdrant --require-rerank
 | `TRAVEL_QDRANT_KEY` | 空 | 连接已有 Qdrant 时由环境提供，配套脚本从 `.qdrant.env` 读取。直接运行 JAR 或 IDEA 不会自动读文件 |
 | `RERANK_DIR` | `./models/bge-reranker-base` | 指向含有指定版本的 `model_int8.onnx` 和 `tokenizer.json` 的目录 |
 | `RERANK_ENABLED` | `true` | 安装模型后默认预热并重排。设为 `false` 时可在页面或单次请求中显式开启 |
-| `KNOWLEDGE_DIR` | `./data` | 文件与本地图谱根目录，相对 mvp 解析。完整入口默认使用 `./data/full` |
+| `KNOWLEDGE_DIR` | `./data` | 文件与本地图谱根目录，相对 travel-agent/code 解析。完整入口默认使用 `./data/full` |
 | `KNOWLEDGE_BACKEND` | `local` | `run-stack.sh` 设置为 `mysql-redis` |
 | `TRAVEL_MYSQL_PORT` | `13306` | 本机 MySQL 端口，库名和用户均为 traveldesk |
 | `TRAVEL_REDIS_PORT` | `16379` | 本机 Redis 端口 |
 
-使用现有本机服务时，设置 `KNOWLEDGE_BACKEND=mysql-redis`、`TRAVEL_MYSQL_PASSWORD`、`TRAVEL_REDIS_PASSWORD` 和对应端口，再运行 `./mvp/run.sh`。请为应用提供独立的空库并授予该库的建表与读写权限。
+使用现有本机服务时，设置 `KNOWLEDGE_BACKEND=mysql-redis`、`TRAVEL_MYSQL_PASSWORD`、`TRAVEL_REDIS_PASSWORD` 和对应端口，再运行 `./travel-agent/code/run.sh`。请为应用提供独立的空库并授予该库的建表与读写权限。
 
 ## 调用与测试
 
-先在浏览器注册。以下示例从仓库根目录进入 `mvp/` 后运行，按提示输入账号和密码。完整接口和会话用法见[工作区接口](WORKSPACE.md#接口与验证)。
+先在浏览器注册。以下示例从仓库根目录进入 `travel-agent/code/` 后运行，按提示输入账号和密码。完整接口和会话用法见[工作区接口](WORKSPACE.md#接口与验证)。
 
 ```bash
-cd mvp
+cd travel-agent/code
 python3 -c '
 import json, urllib.request, desk_client
 base = "http://127.0.0.1:8787/api/"
@@ -276,6 +276,6 @@ with post("chat", {"message":"上海酒店住宿上限是多少？","mode":"know
 | `rerank` | `requested` 表示请求重排，`applied` 表示确实打分。还包含模型名、重排的子段数量 `count`、耗时 `micros` 和失败原因 `warning`。没有候选时不调用模型 |
 | `matches[]` | `originalRank` 和 `finalRank` 是去重前的子段名次。原召回分保留在 `score`，重排分见 `rerankScore`，未经重排则为 `null` |
 
-在 `mvp/` 下执行 `mvn test`。测试使用临时目录、内存 H2 和回环随机端口上的模拟服务，无需启动真实数据库或模型。预算用例可点击「算预算」体验，3 天 2 晚、往返 1100 元、酒店每晚 420 元、每天补贴 100 元，合计 2240 元。
+在 `travel-agent/code/` 下执行 `mvn test`。测试使用临时目录、内存 H2 和回环随机端口上的模拟服务，无需启动真实数据库或模型。预算用例可点击「算预算」体验，3 天 2 晚、往返 1100 元、酒店每晚 420 元、每天补贴 100 元，合计 2240 元。
 
 这是多账号本机教学实现。业务内容按明文保存，账号密码进行加盐派生。请保护数据目录、容器卷与密钥，不要公开服务。Text2SQL 与 Text2Cypher 使用受限业务模板，范围和运行条件详见[工作区指南](WORKSPACE.md)。

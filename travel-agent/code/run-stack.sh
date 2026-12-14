@@ -23,7 +23,7 @@ export TRAVEL_MYSQL_PASSWORD TRAVEL_REDIS_PASSWORD TRAVEL_ROOT_PASSWORD
 case "${1:-start}" in
   stop) exec docker compose stop ;;
   start) docker compose up -d --wait ;;
-  *) echo '用法：./mvp/run-stack.sh [start|stop]' >&2; exit 1 ;;
+  *) echo '用法：./travel-agent/code/run-stack.sh [start|stop]' >&2; exit 1 ;;
 esac
 unset TRAVEL_ROOT_PASSWORD
 export KNOWLEDGE_BACKEND=mysql-redis
