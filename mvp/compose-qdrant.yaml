@@ -1,0 +1,13 @@
+name: traveldesk-vector
+services:
+  qdrant:
+    image: qdrant/qdrant:v1.20.3
+    environment:
+      QDRANT__SERVICE__API_KEY: ${TRAVEL_QDRANT_KEY:?provide TRAVEL_QDRANT_KEY}
+      QDRANT__TELEMETRY_DISABLED: "true"
+    ports:
+      - "127.0.0.1:${TRAVEL_QDRANT_PORT:-16333}:6333"
+    volumes:
+      - qdrant-data:/qdrant/storage
+volumes:
+  qdrant-data:

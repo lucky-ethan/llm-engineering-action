@@ -1,0 +1,12 @@
+/target/
+/data/
+*.log
+
+/.stack.env
+/models/
+/.qdrant.env
+
+/graph/target/
+__pycache__/
+/full.env
+/.full.env
