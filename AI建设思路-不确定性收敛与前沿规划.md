@@ -448,6 +448,25 @@ flowchart LR
 
 ---
 
+## 十一、跨项目印证：开源 AI 项目的典型案例
+
+前面的方法来自两个企业级项目的实践。这里补充**三个开源 AI 项目**的源码级分析，它们恰好把总纲里的命题各自印证了一遍——可以作为「业界怎么解」的参照（详见 [`ai-projects-analysis/`](ai-projects-analysis/README.md)）。
+
+| 总纲命题 | 开源案例 | 机制 |
+|---|---|---|
+| 不确定性收敛（§一） | **Orca** | `unconfirmed` 明确承认「无法证明它停了」；`settled/ended/destroyed` 三层**正交**状态 |
+| 幂等 / 重试（§二） | Orca · Multica · Mem0 | operationId + fence + epoch（Orca）；DB 部分唯一索引（Multica）；md5 哈希（Mem0） |
+| 幻觉治理（§三） | **Mem0** | prompt 硬约束 + **整数映射防幻觉**（LLM 引用已有对象用短序号） |
+| 安全 / 注入（§五） | **Orca** | `bot-memory-fences` 代码围栏识别（围栏内只当代码，绝不当事实）+ `Never:` 清单封死捷径 |
+| 可观测与评测（§七） | Orca · Mem0 | heldOut 留出集 + Wilson 区间（Orca）；约束式 top_200 budget + token 效率（Mem0） |
+| 控制流交给代码（§六） | **Orca** | 编排状态机强类型 RPC 契约；`end your turn` 让等待变成事件驱动 |
+
+**三个案例的共同信条，正好就是总纲第十节那句的另一种说法**：
+
+> 不指望 AI / 模型自觉做对，用结构（schema / 约束 / 流程）把正确性落到不会出错的地方。
+
+---
+
 ## 附二：文档导航
 
 | 文件 | 层级 | 内容 |
@@ -457,5 +476,6 @@ flowchart LR
 | `travel-agent/07-AI建设思路-本项目专项.md` | 专项 | 执行型：四层短路、保真改写、多意图编排、安全治理缺口 |
 | `know-engine/06-核心技术总结-问题驱动版.md` | 实现层 | 检索链问题与解法（已脱敏） |
 | `travel-agent/06-核心技术总结-问题驱动版.md` | 实现层 | Agent 编排问题与解法（已脱敏） |
+| `ai-projects-analysis/README.md` | **开源案例** | 优秀 AI 项目分析：Orca 编排 · Multica 协作 · Mem0 记忆 · RAG 排序融合借鉴 |
 
-阅读建议：**先总纲定框架 → 再按项目看专项 → 需要细节回实现层**。
+阅读建议：**先总纲定框架 → 再按项目看专项 → 需要细节回实现层 → 想看业界参照去 `ai-projects-analysis/`**。
