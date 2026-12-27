@@ -1,6 +1,6 @@
 # 13 · RAG 评测：从指标到 bad case 闭环
 
-> 本文整理自 **LLMentor / RAG评测（know-engine）** 系列的 27 篇课程笔记（云效 Thoughts）。
+> 本文基于 RAG 评测实战课程整理（27 篇），文中业务对话已脱敏：车型/品牌用「某车型」泛指，示例问题改写为通用表述。
 > 主题一句话：**RAG 系统「能用」不等于「可靠」——评测是把「碰运气」变成「可度量、可定位、可回归」的那套体系。**
 >
 > 读法建议：前三节建立评测体系的全局观（为什么评 → 评什么 → 用什么评），后四节是「怎么落地」。
@@ -230,6 +230,309 @@ generated_dataset.csv 列：user_input | reference | response | retrieved_contex
 | **纯内存字符串处理** | `split('\n\n')` 比 `ast.literal_eval`/正则轻得多 |
 | **全局资源复用** | 客户端、llm、embeddings 放全局作用域，复用连接池 |
 
+### 4.4 完整评测脚本 `eval.py`
+
+> 这一份可直接改路径跑（RAGAS ≥ 0.4.3）。核心就是「**读 CSV → 并发评 5 个指标 → 写 CSV**」。
+
+```python
+import asyncio, csv, os
+import pandas as pd
+from openai import AsyncOpenAI
+from dotenv import load_dotenv
+from ragas.llms import llm_factory
+from ragas.embeddings.base import embedding_factory
+from ragas.metrics.collections import (
+    ContextPrecision, ContextRecall, AnswerRelevancy, Faithfulness, AnswerCorrectness
+)
+
+load_dotenv()
+
+# ---------- 1. 全局资源：只建一次，复用连接池 ----------
+client = AsyncOpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+
+eval_llm = llm_factory(
+    "qwen3.6-plus",
+    client=client,
+    temperature=0,     # 固定随机性
+    seed=42,
+    extra_body={"chat_template_kwargs": {"enable_thinking": False}},  # 关思考，省 token
+    max_tokens=10240,  # 拆声明会长，必须开大
+)
+embeddings = embedding_factory("openai", model="text-embedding-v4", client=client)
+
+# ---------- 2. 五个指标 ----------
+scorers = {
+    "Context Precision": ContextPrecision(llm=eval_llm),
+    "Context Recall":    ContextRecall(llm=eval_llm),
+    "Answer Relevancy":  AnswerRelevancy(llm=eval_llm, embeddings=embeddings),
+    "Faithfulness":      Faithfulness(llm=eval_llm),
+    "Answer Correctness": AnswerCorrectness(llm=eval_llm, embeddings=embeddings),
+}
+
+
+def split_contexts(raw: str) -> list[str]:
+    """CSV 里的 retrieved_contexts 是用 \n\n 拼起来的字符串"""
+    if not raw or pd.isna(raw):
+        return []
+    return [part.strip() for part in str(raw).split("\n\n") if part.strip()]
+
+
+async def evaluate_single_row(row: dict):
+    """对一条数据，5 个指标并发评"""
+    try:
+        user_input = row["user_input"]
+        response   = row["response"]
+        reference  = row["reference"]
+        contexts   = split_contexts(row["retrieved_contexts"])
+
+        cp, cr, ar, f, ac = await asyncio.gather(
+            scorers["Context Precision"].ascore(
+                user_input=user_input, reference=reference, retrieved_contexts=contexts),
+            scorers["Context Recall"].ascore(
+                user_input=user_input, reference=reference, retrieved_contexts=contexts),
+            scorers["Answer Relevancy"].ascore(
+                user_input=user_input, response=response),
+            scorers["Faithfulness"].ascore(
+                user_input=user_input, response=response, retrieved_contexts=contexts),
+            scorers["Answer Correctness"].ascore(
+                user_input=user_input, response=response, reference=reference),
+        )
+        return {
+            "user_input": user_input,
+            "Context Precision": cp.value,
+            "Context Recall": cr.value,
+            "Answer Relevancy": ar.value,
+            "Faithfulness": f.value,
+            "Answer Correctness": ac.value,
+        }
+    except Exception as e:
+        print(f"[评测出错] {e}")
+        return None
+
+
+async def main():
+    rows = list(csv.DictReader(open("generated_dataset.csv", encoding="utf-8")))
+    print(f"共 {len(rows)} 条，开始并发评测...")
+
+    results = await asyncio.gather(*[evaluate_single_row(r) for r in rows])
+    valid = [r for r in results if r]
+
+    with open("evaluation_results.csv", "w", newline="", encoding="utf-8-sig") as f:
+        w = csv.DictWriter(f, fieldnames=list(valid[0].keys()) if valid else [])
+        w.writeheader()
+        w.writerows(valid)
+    print(f"评测完成，有效 {len(valid)} 条 → evaluation_results.csv")
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
+```
+
+**几个按钮（参数）怎么调**：
+
+| 参数 | 作用 | 建议 |
+|---|---|---|
+| `temperature=0` + `seed=42` | 降低裁判模型的随机性 | 必设；否则同一份数据两次跑分不同 |
+| `enable_thinking: False` | 关思考链 | 快且省；但复杂判断质量可能略降 |
+| `max_tokens` | 拆声明输出 JSON 的长度 | **必须开大**（10240），否则报 `incomplete due to max_tokens` |
+| `split("\n\n")` | 切上下文 | 上游拼接的格式要和这一致 |
+| 并发量 | 同时发多少条 | 按 API QPS 限制加 `asyncio.Semaphore(N)` |
+
+---
+
+---
+
+## 四·补 · 评测方法论的 7 条原则
+
+> 前三节讲的是「用什么评」，这一节讲「**评的姿势**」——决定评测有没有可信度。
+
+### 原则 1：先有评测集，再谈优化
+
+**没有评测，优化就是盲调**。你改了一个参数，分数涨了还是跌了？不知道。评测集是**所有优化的对照组**——没有它，所有「我觉得好了」都是自我感觉。
+
+### 原则 2：错误是「乘法」，指标要拆开看
+
+端到端准确率 = 检索准确率 × 生成准确率。看总分没用，**要能分开看**：
+- **检索层分数低** → 去改切分 / 分词 / 改写 / 融合 / 重排
+- **生成层分数低** → 去改提示词 / 换模型 / 调温度
+
+### 原则 3：指标要能定位到「哪一环坏了」
+
+每个指标对应一个**具体的可修复点**，这是评测和「随便打个分」的本质区别：
+
+| 指标低 | 指向的环节 | 去改哪里 |
+|---|---|---|
+| Context Recall | 检索没召回 | 切分、分词、Query 改写、召回阈值 |
+| Context Precision | 排序不对 / 噪音多 | RRF 融合、去重键、重排阈值、保序 |
+| Faithfulness | 模型瞎编 | 提示词（严禁编造）、换模型 |
+| Answer Relevancy | 答非所问 | 提示词、问题理解 |
+| Answer Correctness | 事实错 / 不完整 | 对照 Ground Truth，查是系统错还是基准错 |
+
+### 原则 4：Ground Truth 也要被质疑
+
+「标准答案」**不是绝对真理**，它本身会错：
+- 人工标注偏差（疲劳、盲区、主观）
+- **答案随时间变化**（产品升级 → 旧答案过时）
+- 模型幻觉（AI 生成 GT 时）
+- 数据污染
+
+**查出答案正确率低时，第一反应应该是「拿原文逐句对一遍 GT」**，而不是立刻去改系统。
+
+### 原则 5：测试集要「有敌意」
+
+- **必须包含「知识库里没有答案」的题** → 测拒答（不然系统会瞎编）
+- **模糊/对抗性提问** → 测鲁棒性
+- **多跳推理** → 测跨段能力
+- **只考简单事实题 → 系统拿高分但不可信**
+
+### 原则 6：稳定性是评测的前提
+
+同一份数据跑两次分数不一样 → 这份评测没有用。
+**对策**：`temperature=0` + `seed=42` + 多次取平均 + 扩大样本量。**小样本单次评估的结论，不成立。**
+
+### 原则 7：评测要可回归
+
+评测集是「**黄金测试集**」——每次改动后重跑一遍，**分数能对比**：
+- 改了 A 之后，B 的老问题有没有复发？
+- 换了 embedding 后，整体是升还是降？
+
+> 评测的终极形态 = **CI 里的回归测试**（DeepEval 那类「像写单测一样写评测」就是这个思路）。
+
+---
+
+## 四·补二 · 打分标准：每个指标到底怎么算分
+
+> 只给「0 到 1 之间」是不够的——**分数是怎么来的**决定了你能不能看懂它、能不能调它。
+
+### 1. Context Precision：Precision@k 的加权平均
+
+- 对每个位置 k，算 **Precision@k** = 前 k 条里相关条数 / k
+- 再按「是否相关」加权求平均
+- **相关与否由 LLM 判**（V_k ∈ {0,1}）
+
+**例子**（4 条上下文，前 3 条相关、第 4 条不相关）：
+
+| k | 内容 | 相关? | Precision@k |
+|---|---|---|---|
+| 1 | 相关 | 1 | 1/1 = 1.0 |
+| 2 | 相关 | 1 | 2/2 = 1.0 |
+| 3 | 相关 | 1 | 3/3 = 1.0 |
+| 4 | 不相关 | 0 | 3/4 = 0.75 |
+
+加权和 = 1.0×1 + 1.0×1 + 1.0×1 + 0.75×0 = **3.0**，除以相关数 3 → **1.0**。
+**把不相关的挪到第 1 位** → 得分掉到 **~0.64**（这就是「顺序敏感」的由来）。
+
+> 所以它叫「**上下文精度**」：不仅看有没有相关，还看**相关的是不是排在前面**。
+
+### 2. Context Recall：声明级召回率
+
+```
+Context Recall = 参考答案里「能被检索上下文支持」的声明数 / 参考答案的总声明数
+```
+
+三步：
+1. **拆声明**：把 Ground Truth 拆成不可再分的客观事实（Claims）
+2. **逐条取证**：每个声明去 retrieved contexts 里找依据，找到=**Attributed**，找不到=**Not Attributed**
+3. **算比例**：支持的声明数 ÷ 总声明数
+
+**例子**：GT 拆出 3 条声明（断桥/苏堤/雷峰塔），全部能在上下文找到 → **1.0**。
+若 GT 多了「三潭印月」，但上下文没有 → 3/4 = **0.75**。
+
+> **关键**：这就是「GT 里多一句原文没有的话 → 召回率被拉低」的机制（bad case #12）。
+
+### 3. Faithfulness：回答的声明有多少有据
+
+**和 Context Recall 对称**，但拆的是**回答**：
+
+```
+Faithfulness = 回答里「能被检索上下文支持」的声明数 / 回答的总声明数
+```
+
+**例子**：回答里 2 个声明（一个对、一个幻觉）→ **0.5**。
+**越低 = 幻觉越多**。
+
+### 4. Answer Relevancy：反向重构的余弦相似度
+
+```
+① 用 LLM 根据「回答」反向生成 N 个可能的问题
+② 计算这些反向问题 与 原始问题 的语义相似度
+③ 取平均值
+```
+
+- **不需要 Ground Truth**；
+- 只衡量「切不切题」——**不衡量完整性**（answer_relevancy 的先天缺陷，后面会讲）。
+
+### 5. Answer Correctness：语义 + 事实 F1
+
+```
+Answer Correctness = 语义相似度 × w1 + 事实正确性(F1) × w2
+```
+
+**事实正确性 F1**：
+
+```
+F1 = TP / (TP + 0.5 × (FP + FN))
+```
+
+| 项 | 含义 |
+|---|---|
+| **TP** | 在标准答案和生成答案中都存在的事实 |
+| **FP** | 只在生成答案里存在（多出的 / 编造的） |
+| **FN** | 只在标准答案里存在（生成答案缺失的） |
+
+> 主流框架里 **事实准确度的权重更高**——避免「正确的废话」掩盖事实错误。
+> 可设 `threshold`，把 `0~1` 的分数转成 `0/1`（达到阈值 = 1）。
+
+### 6. 指标之间的「依赖矩阵」——该准备哪些数据
+
+| 指标 | 问题 | AI回答 | 参考材料 | 标准答案 | LLM | Embedding |
+|---|---|---|---|---|---|---|
+| Context Precision | ✅ | | ✅ | ✅ | ✅ | |
+| Context Recall | ✅ | | ✅ | ✅ | ✅ | |
+| Answer Relevancy | ✅ | ✅ | | | ✅ | ✅ |
+| Faithfulness | ✅ | ✅ | ✅ | | ✅ | |
+| Answer Correctness | ✅ | ✅ | | ✅ | ✅ | ✅ |
+
+**读法**：
+- 只有 **问题 + AI回答 + 上下文**，就能评 **Faithfulness / Answer Relevancy**（不需标准答案）；
+- 有 **标准答案（reference）**，才能评 **Context Precision / Recall / Answer Correctness**；
+- **Answer Relevancy 和 Answer Correctness 需要 Embedding**（算语义相似度）。
+
+> 这就是为什么评测集必须凑齐「四件套」：**user_input / response / retrieved_contexts / reference**。
+
+### 7. 自定义打分：LLM-as-a-Judge 的评分量表怎么写
+
+**通用结构（Helpfulness 是范例）**：
+
+```
+① 先判「回答类型」——direct_answer / clarification / refusal / evasive
+② 再按维度打分——诉求推进 / 可操作性 / 完整性 / 清晰度
+③ 设「特殊情境豁免」——如用户前提有误被纠正、如实告知客观限制 → 视为最优处理
+④ 分数锚点——Level 1~10，每级写清「什么样」
+⑤ 输出严格 JSON——{response_type, level, reason}
+```
+
+**BARS（行为锚定量表）的核心是「每一级都能举例子」**——不是「1=很差、10=很好」，而是：
+
+- `[10] 完美解决：诉求完整解决，信息准确，步骤可直接照做`
+- `[7] 明显有用：明确推进了诉求，个别非关键细节缺失`
+- `[3] 帮助有限：几乎没有推进诉求`
+- `[1] 无用或误导：完全无关，或给出错误指引把用户带偏`
+
+**判分阈值**：项目里 **level ≥ 7 算「比较好」**。
+
+> **为什么锚点要具体**？—— 因为裁判模型只会照着「它看到的描述」对齐。你写「很好」它没法判，你写「诉求实质解决或本轮已给最优处理」它就能判。
+
+### 8. 打分的「合理性」检查
+
+| 检查 | 怎么查 |
+|---|---|
+| 分数和直觉一致吗 | 挑高分/低分的 case 人工看一遍 |
+| 排序敏感吗 | 把上下文顺序打乱，Context Precision 应该掉 |
+| 声明级敏感吗 | GT 加一句原文没有的话，Recall 应该掉 |
+| 重复稳定吗 | 同数据跑 3 次，分数波动多大 |
+| 分布合理吗 | 看是不是全是 0.9+（说明裁判太松） |
+
 ---
 
 ## 五、评价指标背后的「坑」与改进
@@ -238,7 +541,7 @@ generated_dataset.csv 列：user_input | reference | response | retrieved_contex
 
 上线后 `answer_relevancy` 会误报——**两类错配**：
 
-- **切题但没用 → 给高分**：用户问「车机 GPS 信号弱怎么解决」，AI 答「可能原因有 123」解释了一通，完全跑题于「要的是具体排查步骤」——但语义上完全切题，得分 0.9+；
+- **切题但没用 → 给高分**：用户问「GPS 信号弱怎么解决」，AI 答「可能原因有 123」解释了一通，完全跑题于「要的是具体排查步骤」——但语义上完全切题，得分 0.9+；
 - **有用但低分**：用户只丢一个车牌号，AI 直接识别出隐性意图（查质保）给出结论——**反向重构的问题与原问题相似度极低**，被判低分。
 
 **解法：自定义 `Answer Helpfulness` 指标（LLM-as-a-Judge，1–10 级）**
@@ -267,7 +570,7 @@ generated_dataset.csv 列：user_input | reference | response | retrieved_contex
 ### 6.1 总览：优化链路的演进
 
 ```
-第一轮（智界R7的超级桌面如何开启？——召回率低）
+第一轮（某车型的「超级桌面」如何开启？——召回率低）
    ├─ mineru 标题全变 1 级 → 用 PDF 书签重建多级标题
    ├─ 中文分词没生效（IK 没用上）→ 建索引模板/重建索引
    └─ 问题改写把 userId+时间硬拼进 query → 业务上下文下沉到 SQL 检索器
@@ -287,7 +590,7 @@ generated_dataset.csv 列：user_input | reference | response | retrieved_contex
 
 | # | bad case | 现象 | 根因 | 解决 | 效果 |
 |---|---|---|---|---|---|
-| 1 | 超级桌面如何开启 | **Context Recall 0.09**（召回率极低） | (a) mineru 把标题全变 1 级 → 分段粒度粗糙；(b) 中文分词按单字切（IK 没用上）；(c) 改写 query 被污染（硬拼 userId+时间）；(d) RRF 融合乱序重复 | 见下 4 条 | **0.09 → 0.727** |
+| 1 | 「超级桌面」如何开启 | **Context Recall 0.09**（召回率极低） | (a) mineru 把标题全变 1 级 → 分段粒度粗糙；(b) 中文分词按单字切（IK 没用上）；(c) 改写 query 被污染（硬拼 userId+时间）；(d) RRF 融合乱序重复 | 见下 4 条 | **0.09 → 0.727** |
 | 2 | ↑ 的成因 1 | 标题全 1 级 | mineru 默认不支持多级标题（官方方案用字号判断，效果不好） | **用 PDF 书签（XML）重建标题层级**：解析 XML 得「标题→INDENT」，把 md 里的一级标题替换成对应级数；没命中的降级为正文（跳过代码块） | 多级标题恢复 |
 | 3 | ↑ 的成因 2 | 明明相关的内容召不回 | ES 里装了 IK 分词器但**没用上**，中文按单字切（每个汉字一个 token） | 建组件模板（ik_max_word/ik_smart）+ 索引模板 + **重建索引** | 中文分词生效 |
 | 4 | ↑ 的成因 3 | 向量召回偏移、BM25 打分异常 | 改写结果被硬拼 `"我的用户Id是: <用户ID>, 现在是: <时间>"` → embedding 被噪声拉偏；BM25 命中「用户」等噪声词 | **职责下沉**：QueryTransformer 输出回归纯净；只有 **SQL 检索器**才在调用前拼业务上下文 | Query 回归语义层 |
@@ -295,10 +598,10 @@ generated_dataset.csv 列：user_input | reference | response | retrieved_contex
 | 6 | 同一问题——**上下文准确率低**（0.5） | 召回率上来了，准确率掉到 0.5 | **引用补全用 `Collectors.toMap` 三参默认返回 HashMap → 无序**，把 Reranker 的相关度顺序打乱（RAGAS 的 Context Precision 对顺序敏感） | 改 **四参 `LinkedHashMap::new`** | **0.5 → ~0.8** |
 | 7 | ↑ 的成因 2 | 有些 rerankScore 是 **-1.03**（负分）也被留下 | 只设了 `maxResults(5)`，**没有 `minScore`** —— 精排只用了一半（知道谁更相关，但不知道谁「差到不该用」） | 加 **`minScore(0.6)`**；配合 ES KNN 的 minScore=0.5 → 形成「**粗筛→精排→精筛**」三段漏斗 | **0.8 → 0.9999** |
 | 8 | 答案准确率低 | 编造图片 URL、答非所问（小贴士发散） | 提示词用「上下文」语义模糊；「允许通用知识补充」给了幻觉空间；分段太大 | **系统提示词 4 改**：①「上下文」→「参考资料」；②「允许补充」→「**严禁编造**」；③ 聚焦核心、禁止发散；④ **图片幻觉防治**（无真实图片 URL 禁生成 Markdown 图片） | 答案正确性提升 |
-| 9 | 壁纸 / 迎宾 / ETC | 召回率低、答案准确率低 | **Ground Truth 本身错了**（车机系统升级 → 旧答案过时；官方回答与文档不一致） | **改 Ground Truth**（按最新文档重写）——另外还讲了 GT 失真的 4 类原因：人工标注偏差 / 答案随时间变化 / 模型幻觉 / 数据污染 | 答案正确率 **0.59 → 0.83** |
-| 10 | 行车记录仪视频怎么调出来 | **Faithfulness < 0.6**（忠诚度低） | 模型幻觉：编造了 Micro SD 的 `/DCIM/100R7/...` 路径（文档里没有） | **RAG 生成环节换专用模型**（新建 `ragChatModel`，与意图/改写等通用模型**解耦**；temperature 0.2、关 thinking） | 忠诚度回到 1 |
-| 11 | 怎么给小艺改名字 | 五个指标全低（precision 0 / recall 0 / faithfulness 0） | **知识库里根本没有这个信息**（文档里没有「小艺、改名字」） | **分层拒答**（见 6.3）——拒答率替代其它指标；再人工识别拒答问题、**补充知识** | 该拒的就拒 |
-| 12 | 「行车记录仪支持直接发手机吗」 | 召回率 0.667 | **GT 里多了一句「华为分享」**——原文根本没提；Context Recall 是「拆声明→逐条对上下文」，这多出的一句直接拉低分 | **删掉 GT 里原文没有的内容** | recall 0.667 → **1.0** |
+| 9 | 壁纸 / 迎宾 / ETC（车载功能） | 召回率低、答案准确率低 | **Ground Truth 本身错了**（系统升级 → 旧答案过时；官方回答与文档不一致） | **改 Ground Truth**（按最新文档重写）——另外还讲了 GT 失真的 4 类原因：人工标注偏差 / 答案随时间变化 / 模型幻觉 / 数据污染 | 答案正确率 **0.59 → 0.83** |
+| 10 | 车载记录仪视频怎么调出来 | **Faithfulness < 0.6**（忠诚度低） | 模型幻觉：编造了文档里没有的文件路径结构（如 `/DCIM/xxx/...`） | **RAG 生成环节换专用模型**（新建 `ragChatModel`，与意图/改写等通用模型**解耦**；temperature 0.2、关 thinking） | 忠诚度回到 1 |
+| 11 | 怎么给语音助手改名字 | 五个指标全低（precision 0 / recall 0 / faithfulness 0） | **知识库里根本没有这个信息**（文档没有提到该语音助手的自定义功能） | **分层拒答**（见 6.3）——拒答率替代其它指标；再人工识别拒答问题、**补充知识** | 该拒的就拒 |
+| 12 | 「记录仪视频支持直接发手机吗」 | 召回率 0.667 | **GT 里多了一句「某分享方式」**——原文根本没提；Context Recall 是「拆声明→逐条对上下文」，这多出的一句直接拉低分 | **删掉 GT 里原文没有的内容** | recall 0.667 → **1.0** |
 | 13 | 自定义指标 | answer_relevancy 误报 | 切题≠有用 | 自定义 **Answer Helpfulness**（1–10 级） | 误报率 **-60%+** |
 
 ### 6.3 分层拒答：把「该说不」做成结构
@@ -323,7 +626,7 @@ generated_dataset.csv 列：user_input | reference | response | retrieved_contex
 > **「当答案准确率低时，除了怀疑 RAG 系统，还要怀疑 Ground Truth。」**
 
 - Ground Truth 失真的 4 个来源：**人工标注的固有偏差**、**答案随时间变化**（产品升级）、**模型幻觉**（AI 生成 GT 时）、**数据污染**；
-- 判别方法：翻原文逐句对照（比如 ETC 开通路径，文档写的是「设置 > 连接 > 互联与服务」，GT 里写的是另一条）；或者像 #12 那样发现「GT 里有原文没有的话」。
+- 判别方法：翻原文逐句对照（比如某功能开通路径，文档写的是「设置 > 连接 > 某菜单」，GT 里写的是另一条）；或者像 #12 那样发现「GT 里有原文没有的话」。
 
 ---
 
