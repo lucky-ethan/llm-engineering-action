@@ -1,14 +1,15 @@
 # LLM Engineering in Action
 
-两个真实企业级 AI 系统的技术拆解。不讨论"AI 能做什么"，只讨论**怎么让它在大规模业务里稳定工作**。
+真实企业级 AI 系统的技术拆解 + 大模型微调全流程。不讨论"AI 能做什么"，只讨论**怎么让它在大规模业务里稳定工作**。
 
 | 系列 | 系统类型 | 核心看点 |
 |---|---|---|
 | [差旅 Agent](travel-agent/README.md) | 多 Agent 协作 | 子 Agent 即 Tool、四层意图路由、跨线程上下文 |
 | [知识引擎](know-engine/README.md) | 三源 RAG | Text2SQL / Text2Cypher、父子分段、异构结果聚合 |
+| [大模型微调](fine-tuning/README.md) | 微调全流程 | 预训练/SFT/对齐、LoRA/QLoRA、环境踩坑、训练指标、vLLM、规则+LLM 评测 |
 | [优秀 AI 项目分析](ai-projects-analysis/README.md) | 开源项目源码剖析 | Orca 编排 · Multica 协作 · Mem0 记忆 · RAG 排序融合借鉴 |
 
-前两个是**真实企业级系统**的拆解（12 篇 Markdown、34 张架构图）；第三个是**优秀开源项目**的源码级分析与可复用借鉴清单（5 篇 Markdown）。全部纯文本，无构建步骤。
+前两个是**真实企业级系统**的拆解（12 篇 Markdown、34 张架构图）；第三个是**大模型微调**全流程（13 篇课程整理成 5 篇：原理→方法→环境→训练→部署评测）；第四个是**优秀开源项目**的源码级分析与可复用借鉴清单（5 篇 Markdown）。全部纯文本，无构建步骤。
 
 ---
 
@@ -71,7 +72,17 @@ Markdown 本身是纯文本，需要 PDF 时用编辑器的导出功能：
 │   ├── 03-入库.md          入库链四阶段 · 三类切片难点
 │   ├── 04-设计.md          八个工程手法
 │   ├── 05-总结.md          10 条经验 · 5 个坑 · 8 周复刻路径
+│   ├── 06~12              核心技术 / AI 建设 / 精准召回 / 提示词 / MinerU
+│   ├── 13-RAG评测-*.md     RAG 评测体系（13-1/13-2/13-3）
+│   ├── 14-RAG评测怎么做.md  评测操作手册（一页纸）
 │   └── assets/             17 张 SVG 架构图
+├── fine-tuning/            ← 大模型微调系列
+│   ├── README.md           系列导航
+│   ├── 00-微调全景.md      全流程一张图 + 13 篇地图
+│   ├── 01-为什么微调与微调方法.md  预训练/SFT/对齐 · LoRA/QLoRA
+│   ├── 02-环境-框架-数据.md  服务器/显存 · 框架选型 · 环境踩坑 · 数据格式
+│   ├── 03-训练与指标解读.md  两轮训练实操 · 参数逐项 · Loss/过拟合
+│   └── 04-部署与评测.md    vLLM · 规则评测 · LLM-as-Judge · Rubric
 └── ai-projects-analysis/   ← 优秀 AI 项目分析系列
     ├── README.md           系列导航
     ├── orca/               Orca 并行 Agent IDE
@@ -97,6 +108,7 @@ Markdown 本身是纯文本，需要 PDF 时用编辑器的导出功能：
 | **要从零做类似系统** | 05 篇「复刻路径」，有按周拆分的实施顺序和验收标准 |
 | **想借鉴开源 AI 项目** | [ai-projects-analysis](ai-projects-analysis/README.md)：Orca 编排 · Multica 协作 · Mem0 记忆 |
 | **要做 RAG 知识库** | Mem0 深度分析第 4 节 → [RAG 排序融合借鉴清单](ai-projects-analysis/mem0/RAG与知识库排序-借鉴Mem0.md) |
+| **想微调一个模型** | [大模型微调](fine-tuning/README.md)：00 全景 → 01 原理方法 → 02 环境数据 → 03 训练指标 → 04 部署评测 |
 | **只看结论** | 每篇的「本篇小结」+ 05 篇 |
 
 ---
