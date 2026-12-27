@@ -50,6 +50,27 @@ flowchart TB
 | **Run** | 一次**实际的 Agent 调用**（别的实例接管后是**新 Run**，但**同一个 Turn**） | `runId`（看这次调用/模型用量） |
 | **Step** | 一个 Run 里的一步（模型请求 / 工具调用 / 结果应用） | `runId + stepId` 定位某次中断 |
 
+```mermaid
+sequenceDiagram
+    participant App as 应用
+    participant Session as Session
+    participant Turn as Turn（持久任务）
+    participant Brain as Brain（模型驱动）
+    participant Hands as Hands（工具执行）
+    participant Store as SessionBackend
+
+    App->>Session: createSession(工单号)
+    Session->>Turn: submit(requestId, 输入)
+    Turn->>Store: 记录 accepted 任务
+    Store-->>Brain: 就绪 Turn 被认领
+    Brain->>Brain: 推理 → 产生工具调用
+    Brain->>Store: 提交「工具意图 + 检查点」
+    Brain->>Hands: 路由到资源所在处执行
+    Hands-->>Brain: 返回结果（或在原处等待恢复）
+    Brain->>Turn: 写回结果
+    Turn-->>App: 返回 turnId（可进展/审批/取消）
+```
+
 **几条最关键的规则**：
 1. **恢复只保留 Session / Thread / Turn 的身份；换实例会新建 Run、新建 Step，不会新建「用户任务」。**
 2. **查历史/查状态永远不启动 Agent**（查询不产生副作用）。
@@ -92,6 +113,23 @@ flowchart TB
    - 还超 → 抛 `ContextBudgetExceededException`
 5. 校验通过 → 提交候选历史改动 + 发请求
 
+```mermaid
+flowchart TB
+    A["① 恢复已提交的工作状态 + 接新输入"] --> B["② hook / middleware 准备输入"]
+    B --> C["③ Harness 组装<br/>task/plan + contextSource + workspace + conversation + 工具 schema"]
+    C --> D{"④ 预算够吗？"}
+    D -->|"够"| G["投影 task/plan 状态"]
+    D -->|"超了"| E["先 offload 超大工具结果<br/>> 80,000 字符"]
+    E --> E2{"还超？"}
+    E2 -->|"否"| G
+    E2 -->|"是"| E3["移除可选 memory → knowledge → 其他可选来源"]
+    E3 --> F["对话缩减<br/>compaction / pruning / 参数截断"]
+    F --> G
+    G --> H{"校验 tool-call/result 配对 + 整体预算"}
+    H -->|"还超"| X["抛 ContextBudgetExceededException"]
+    H -->|"通过"| I["⑤ 提交候选历史改动 + 发请求"]
+```
+
 **消息排列默认顺序**：`System → skill catalog → conversation → transient state → references`。
 **一个细节**：如果这个顺序会让 Assistant 消息落在最后，Harness 会**把 catalog 挪到 conversation 之后**，保证最后一条是 User 消息。
 
@@ -132,6 +170,17 @@ flowchart TB
 - **压缩只改对话列表，不改单独存的 task / plan / permission 状态**。
 
 **③ Provider Overflow 恢复**：估算器无法精确预测计费 → provider 报 overflow 时，**已启用的压缩强制生成更小对话并重试该请求一次**（保留输出约束、以已执行工具的结果继续）。
+
+```mermaid
+flowchart LR
+    A["模型请求"] --> B{"provider 报 context overflow？"}
+    B -->|"没报"| Z["正常返回"]
+    B -->|"报了"| C["强制生成更小对话<br/>（用已启用压缩）"]
+    C --> D["重试该请求一次<br/>保留输出约束 + 已执行工具结果"]
+    D --> E{"还失败？"}
+    E -->|"是"| F["错误向上传播"]
+    E -->|"否"| Z
+```
 
 **预算数字**（这一段最能说明「工程化」到哪）：
 - 输出预留：模型窗口的 **1/8**，上限 **4,096**
@@ -192,11 +241,41 @@ agentBuilder.contextSource("change-record", request -> Mono.just(List.of(
 2. **`safety ASK`（`bypass_immune=True`）不能被 allow 规则静默**（安全 ASK 一票否决）。
 3. **规则顺序 deny → ask → allow**；**Deny/Ask 在所有模式都生效**；`DONT_ASK` 模式里「ask 规则变成 DENY」——因为没人可答。
 
+```mermaid
+flowchart TB
+    S["工具调用进来"] --> D1{"① Deny 规则命中？"}
+    D1 -->|"是"| DENY["DENY"]
+    D1 -->|"否"| D2{"② Ask 规则命中？"}
+    D2 -->|"是"| ASK["ASK（DONT_ASK 模式下 → DENY）"]
+    D2 -->|"否"| D3{"③ 只读快捷路径？"}
+    D3 -->|"是"| ALLOW["ALLOW"]
+    D3 -->|"否"| D4{"④ 工具 check_permissions"}
+    D4 -->|"safety ASK（bypass_immune）"| ASK
+    D4 -->|"ALLOW / DENY"| R4["ALLOW / DENY"]
+    D4 -->|"PASSTHROUGH"| D5{"⑤ Allow 规则命中？"}
+    D5 -->|"是"| ALLOW
+    D5 -->|"否"| F["⑥ Fallback：DEFAULT→ASK · EXPLORE/DONT_ASK→DENY · BYPASS→ALLOW"]
+```
+
 ---
 
 ## 五、RAG Service：把「上传 + 索引」用一条消息通道解耦
 
 官网把 RAG 分**两层**：库模式（`/building-blocks/rag`，原子接口）和服务层（`/deploy/rag`，多租户可分布）。
+
+```mermaid
+flowchart TB
+    U["上传文档"] --> API["API（路由）"]
+    API --> BLOB["流式写 Blob（不经内存）"]
+    API --> DB["持久化 pending 记录"]
+    DB --> BUS["消息总线<br/>index_tasks"]
+    BUS --> CONS["索引消费者（订阅 · 批量拉）"]
+    CONS --> W["index worker<br/>取租约 → 解析 → 分块 → 嵌入 → 写向量库 → ready"]
+    W --> VS[("向量库")]
+    SW["sweeper（API 进程）"] -->|"过期租约 / 长期 pending → 重新入队"| BUS
+    REM["/search 查询"] --> KS["与 worker 同一知识库句柄<br/>KnowledgeBaseService.search → KnowledgeBase.search"]
+    KS --> VS
+```
 
 **核心设计就一句：用消息总线完全解耦「上传」和「索引」。**
 上传是**毫秒级同步**路径，索引是**异步、可重试、可分布**路径——两者只通过总线上的 `index_tasks` 这**一条通道**交互，所以**同一套代码既能单进程跑 Quick Start，又能跨主机横向扩展**。
