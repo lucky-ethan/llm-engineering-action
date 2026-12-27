@@ -8,6 +8,7 @@
 | [知识引擎](know-engine/README.md) | 三源 RAG | Text2SQL / Text2Cypher、父子分段、异构结果聚合 |
 | [大模型微调](fine-tuning/README.md) | 微调全流程 | 预训练/SFT/对齐、LoRA/QLoRA、环境踩坑、训练指标、vLLM、规则+LLM 评测 |
 | [优秀 AI 项目分析](ai-projects-analysis/README.md) | 开源项目源码剖析 | Orca 编排 · Multica 协作 · Mem0 记忆 · RAG 排序融合借鉴 |
+| [AgentScope Java](agentscope/README.md) | 阿里开源的多智能体框架（Java 版） | ReAct 主循环 · 三层记忆 · 六级上下文压缩 · Hook · 工具/MCP/RAG/Skill |
 
 前两个是**真实企业级系统**的拆解（12 篇 Markdown、34 张架构图）；第三个是**大模型微调**全流程（13 篇课程整理成 5 篇：原理→方法→环境→训练→部署评测）；第四个是**优秀开源项目**的源码级分析与可复用借鉴清单（5 篇 Markdown）。全部纯文本，无构建步骤。
 
@@ -83,6 +84,7 @@ Markdown 本身是纯文本，需要 PDF 时用编辑器的导出功能：
 │   ├── 02-环境-框架-数据.md  服务器/显存 · 框架选型 · 环境踩坑 · 数据格式
 │   ├── 03-训练与指标解读.md  两轮训练实操 · 参数逐项 · Loss/过拟合
 │   └── 04-部署与评测.md    vLLM · 规则评测 · LLM-as-Judge · Rubric
+├── agentscope/            ← AgentScope Java 系列
 └── ai-projects-analysis/   ← 优秀 AI 项目分析系列
     ├── README.md           系列导航
     ├── orca/               Orca 并行 Agent IDE
