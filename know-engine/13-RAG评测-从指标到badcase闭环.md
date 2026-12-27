@@ -1,5 +1,47 @@
 # 13 · RAG 评测：从指标到 bad case 闭环
 
+## 总览（总—分结构）
+
+```mermaid
+mindmap
+  root((RAG 评测))
+    为什么要评
+      打掉「能用」幻觉
+      错误是乘法·要拆开看
+      建立质量闭环·防倒退
+    评什么（体系）
+      RAG Triad 三元组
+      检索层 / 生成层 / 端到端
+      LLM-as-a-Judge
+    用什么评（框架）
+      RAGAS
+      TruLens
+      DeepEval
+      Phoenix
+    怎么评（落地）
+      评测集准备
+      评测脚本
+      打分标准
+      方法论 7 原则
+    怎么改（闭环）
+      bad case 驱动
+      13 个真实案例
+      指标 → 环节 → 去改哪
+```
+
+| 章 | 回答的问题 | 归属 |
+|---|---|---|
+| 一 | **为什么评** | 总 · 观念 |
+| 二 | **评什么**（体系 + 指标） | 分 · 体系 |
+| 三 | **数据从哪来** | 分 · 落地 |
+| 四 | **怎么跑**（脚本/稳定性/速度） | 分 · 落地 |
+| 四·补 | **评的姿势**（7 原则） | 分 · 方法论 |
+| 四·补二 | **分数怎么算** | 分 · 打分标准 |
+| 五 | 指标本身的坑 | 分 · 反思 |
+| 六 | **怎么改**（13 个 bad case） | 分 · 闭环 |
+| 七 | 整体闭环 | 总 · 收口 |
+| 八 | 可抄清单 | 总 · 收口 |
+
 ---
 
 ## 一、为什么 RAG 必须做评测
@@ -34,6 +76,23 @@
 
 ### 2.1 RAG Triad（三元组）——方法论
 
+```mermaid
+flowchart TB
+    Q["问题 Query"]
+    C["检索资料 Context"]
+    R["答案 Response"]
+
+    Q -->|"① Context Relevance<br/>找得准吗"| C
+    C -->|"② Faithfulness<br/>答得有据吗"| R
+    R -->|"③ Answer Relevance<br/>答对题了吗"| Q
+
+    style Q fill:#e8f0fe,stroke:#4a6fa5
+    style C fill:#e8f0fe,stroke:#4a6fa5
+    style R fill:#e8f0fe,stroke:#4a6fa5
+```
+
+> 三个支点，两两关系 —— 不用标准答案也能评。
+
 由 **TruLens** 提出：**不需要标准答案（Ground Truth）**，只分析三个要素的两两关系。
 
 | 维度 | 评估关系 | 核心问题 | 低分意味着 |
@@ -45,6 +104,15 @@
 > 命名差异：TruLens 叫 Groundedness，RAGAS / DeepEval 叫 Faithfulness，**本质相同**。
 
 ### 2.2 三阶段指标——「用哪些尺子量」
+
+```mermaid
+flowchart LR
+    A["检索层 Retrieval<br/>Context Recall<br/>Context Precision<br/>F1 · MRR · NDCG"]
+    B["生成层 Generation<br/>Faithfulness<br/>Answer Relevancy<br/>Answer Correctness"]
+    C["端到端 / 工程化<br/>End-to-end Score<br/>鲁棒性 / 安全性<br/>性能 / 成本"]
+
+    A -->|"资料准不准"| B -->|"整体好不好"| C
+```
 
 ```
 检索层（Retrieval）             生成层（Generation）            端到端 / 工程化
@@ -179,6 +247,40 @@ generated_dataset.csv 列：user_input | reference | response | retrieved_contex
 
 ---
 
+### 3.6 数据集准备的完整流程（一张图）
+
+```mermaid
+flowchart TB
+    subgraph SRC["来源：怎么拿到「问题 + 标准答案」"]
+        A1["线上真实对话 / 工单 / 客服记录"]
+        A2["RAGAS TestsetGenerator<br/>基于文档生成"]
+        A3["人工构建"]
+    end
+
+    subgraph B["加工"]
+        B1["清洗 + PII 脱敏"]
+        B2["人工抽检修正 Ground Truth"]
+    end
+
+    subgraph RUN["跑出「AI回答 + 真实参考资料」"]
+        C1["DatasetController<br/>复用 RAG 主流程"]
+        C2["过滤控制事件<br/>只留答案 token"]
+        C3["从落库消息取<br/>getRagReferences()"]
+    end
+
+    D["评测集四件套<br/>user_input / reference /<br/>response / retrieved_contexts"]
+
+    A1 --> B1 --> B2
+    A2 --> B2
+    A3 --> B2
+    B2 --> C1 --> C2 --> D
+    C1 --> C3 --> D
+```
+
+> 关键：**reference 来自来源，response/contexts 来自系统** —— 两拨数据凑齐，才能评 5 个指标。
+
+---
+
 ## 四、跑评测：脚本、稳定性、速度
 
 ### 4.1 评测脚本 `eval.py` 的骨架
@@ -225,7 +327,33 @@ generated_dataset.csv 列：user_input | reference | response | retrieved_contex
 | **纯内存字符串处理** | `split('\n\n')` 比 `ast.literal_eval`/正则轻得多 |
 | **全局资源复用** | 客户端、llm、embeddings 放全局作用域，复用连接池 |
 
-### 4.4 完整评测脚本 `eval.py`
+### 4.4 评测执行流程（脚本在干什么）
+
+```mermaid
+sequenceDiagram
+    participant M as eval.py
+    participant F as generated_dataset.csv
+    participant L as 评测 LLM
+    participant E as Embedding
+    participant O as evaluation_results.csv
+
+    M->>F: 读所有行
+    loop 每行并发（asyncio.gather）
+        M->>L: Context Precision
+        M->>L: Context Recall
+        M->>L: Answer Relevancy
+        M->>E: 算语义相似度
+        M->>L: Faithfulness
+        M->>L: Answer Correctness
+        M->>E: 算语义相似度
+        L-->>M: 5 个分数
+    end
+    M->>O: 写出结果
+```
+
+**一条数据的 5 个指标是并行的**（耗时 = 最慢的那个，而不是 5 个之和）。
+
+### 4.5 完整评测脚本 `eval.py`
 
 > 这一份可直接改路径跑（RAGAS ≥ 0.4.3）。核心就是「**读 CSV → 并发评 5 个指标 → 写 CSV**」。
 
@@ -580,6 +708,23 @@ F1 = TP / (TP + 0.5 × (FP + FN))
    ├─ 换模型（忠诚度低）
    └─ 分层拒答（知识库没有的题）
 ```
+
+### 6.1.1 指标到动作：13 个案例归成 4 类
+
+```mermaid
+flowchart LR
+    M["哪个指标低"] --> R1["Context Recall 低<br/>（没召回）"]
+    M --> R2["Context Precision 低<br/>（排序乱/噪音）"]
+    M --> R3["Faithfulness / Correctness 低<br/>（答错/幻觉）"]
+    M --> R4["该拒未拒 / 误报"]
+
+    R1 --> A1["切分：mineru 多级标题→书签XML<br/>分词：IK 索引模板<br/>改写：业务上下文下沉<br/>融合：chunkId 去重"]
+    R2 --> A2["保序：HashMap→LinkedHashMap<br/>阈值：minScore=0.6 精筛"]
+    R3 --> A3["提示词 4 改<br/>换 RAG 专用模型<br/>修正 Ground Truth"]
+    R4 --> A4["分层拒答<br/>自定义 Helpfulness"]
+```
+
+> 读法：**指标低 → 落到某类环节 → 只改这一类**，别一次全改（否则不知道是哪处起效）。
 
 ### 6.2 逐条拆解
 
