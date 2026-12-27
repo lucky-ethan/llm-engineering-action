@@ -46,7 +46,10 @@
 | `10-各阶段提示词纲要.md` | **六类提示词的角色定位与章节骨架**（意图识别 / 查询改写 / 查询路由 / Text2SQL·Cypher / 领域回答 / 缓存整理）+ 可复用设计模式 |
 | `11-MinerU文档解析框架分析.md` | **文档解析框架 MinerU**：它在项目里的位置、HTTP 调用方式（`/file_parse`、`backend=pipeline`）、图片描述回填，以及 MinerU 4.x 的质量分层/引擎/定位符设计 |
 | `12-MinerU深度分析-用法与框架设计.md` | **MinerU 深挖**：知识库里的调用时序与二次加工、MinerU 4.x 架构（有状态/无状态、档位、引擎、定位符）、业务流程、7 个设计难点、7 条可借鉴设计、升级启发 |
-| `13-RAG评测-从指标到badcase闭环.md` | **RAG 评测体系**（整理自 27 篇课程）：RAG Triad 与三阶段指标 → RAGAS 五指标算法 → 评测集准备 → 评测脚本/稳定性/加速 → 13 个 bad case（mineru 标题、IK 分词、改写职责、RRF 去重、HashMap 乱序、minScore、提示词、Ground Truth、换模型、分层拒答、自定义 Helpfulness） |
+| `13-RAG评测-从指标到badcase闭环.md` | **RAG 评测体系（总入口 / 导航）**：总览 mindmap + 分篇导航 |
+| `13-1-RAG评测-体系与方法论.md` | **评测体系**：为什么评（错误是乘法）→ RAG Triad 三元组 → 三阶段指标 → LLM-as-a-Judge → 四大框架 → RAGAS 五指标计算逻辑 → 方法论 7 原则 |
+| `13-2-RAG评测-数据与脚本与打分标准.md` | **评测落地**：评测集怎么准备（来源 / 尺寸 / DatasetController 拿四件套）→ 评测脚本与稳定性 / 加速 → 打分标准（5 指标公式 + 依赖矩阵 + 评分量表） |
+| `13-3-RAG评测-badcase与建设清单.md` | **bad case 闭环**：指标本身的坑（answer_relevancy 偏差 / Helpfulness）→ 13 个 bad case（mineru 标题、IK 分词、改写职责、RRF 去重、HashMap 乱序、minScore、提示词、GT、换模型、分层拒答）→ 闭环图 + 可抄清单 |
 
 > 建议阅读顺序：00→05 入门 → 06 看检索链 → 08 看请求视角的建设思路 → 09 看精准召回专题 → 10 看提示词设计 → 13 看评测闭环 → 07 看 AI 建设思路。
 
