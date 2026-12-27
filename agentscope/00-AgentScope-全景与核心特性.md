@@ -41,6 +41,12 @@
 | 09 | `09-AgentScope2.0-进阶单项.md` | **进阶单项**：@ 路径展开 · Inbox/MessageBus · AsyncTool · Plan Mode · Skill Curator · **DistributedStore 9 组件** |
 | 10 | `10-学习与方法论-AI建设思路.md` | **学习方法论 · Agent 建设思路 · 可借鉴的 6 条**（收尾） |
 
+### 官网补充（1 篇）
+
+| 篇 | 文件 | 内容 |
+|---|---|---|
+| 11 | `11-AgentScope生态栈-官网与2.1新特性.md` | **生态栈全景**（框架/记忆/评估/训练/应用）· **2.1 新特性**（Durable 三层 · SOP · TeamPipeline · ModelRouter）· Permission 决策矩阵 · RAG Service（租约/状态机）· ReMe / OpenJudge / Trinity-RFT |
+
 ---
 
 ## 三、全景一张图（2.0 视角）

@@ -1,7 +1,7 @@
 # AgentScope Java · 学习总结
 
 > 阿里开源的多智能体（Multi-Agent）开发框架 **AgentScope 的 Java 版**（下称 ASJ），**以 Agentic 为核心**——和 Spring AI Alibaba（以 Graph/Workflow 为核心）是两条路线。
-> 覆盖 **1.0** 与 **2.0** 两代。与 `know-engine`（RAG 知识库）、`travel-agent`（Agent）、`fine-tuning`（微调）平级。
+> 覆盖 **1.0** 与 **2.0** 两代，另补一篇**官网生态栈与 2.1 新特性**。与 `know-engine`（RAG 知识库）、`travel-agent`（Agent）、`fine-tuning`（微调）平级。
 
 ## 目录
 
@@ -18,6 +18,7 @@
 | 08 | `08-AgentScope1.0-vs-2.0-对照总结.md` | 1.0 → 2.0 对照表 · 迁移要点 · 收口 |
 | 09 | `09-AgentScope2.0-进阶单项.md` | **进阶单项**：@ 路径展开 · Inbox/MessageBus · AsyncTool · Plan Mode · Skill Curator · DistributedStore 9 组件 |
 | 10 | `10-学习与方法论-AI建设思路.md` | **学习方法论 · Agent 建设思路 · 可借鉴的 AI 建设**（收尾） |
+| 11 | `11-AgentScope生态栈-官网与2.1新特性.md` | **官网补充**：生态栈全景（框架/记忆/评估/训练/应用）· 2.1 新特性（Durable 三层 · SOP · TeamPipeline · ModelRouter）· Permission 决策矩阵 · RAG Service · ReMe / OpenJudge / Trinity-RFT |
 
 ## 一句话记住 ASJ
 
