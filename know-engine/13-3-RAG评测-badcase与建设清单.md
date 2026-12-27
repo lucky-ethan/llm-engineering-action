@@ -40,21 +40,38 @@
 
 ### 6.1 总览：优化链路的演进
 
-```
-第一轮（某车型的「超级桌面」如何开启？——召回率低）
-   ├─ mineru 标题全变 1 级 → 用 PDF 书签重建多级标题
-   ├─ 中文分词没生效（IK 没用上）→ 建索引模板/重建索引
-   └─ 问题改写把 userId+时间硬拼进 query → 业务上下文下沉到 SQL 检索器
-   → Context Recall 从 0.09 提升到 0.73
-第二轮（同一个问题——上下文准确率低）
-   ├─ 引用补全用 HashMap 去重导致乱序 → 改 LinkedHashMap（保序）
-   └─ 重排后 minScore 没有拦截负分 → 加 minScore=0.6
-   → Context Precision 从 0.5 → ~0.8 → 0.9999
-第三轮（答案质量）
-   ├─ 提示词优化（术语统一/严禁编造/聚焦核心/图片幻觉）
-   ├─ 修 Ground Truth（文档升级过时）
-   ├─ 换模型（忠诚度低）
-   └─ 分层拒答（知识库没有的题）
+```mermaid
+flowchart TB
+    subgraph R1["第一轮 · 召回率 0.09 → 0.73"]
+        R1a["mineru 标题全 1 级<br/>→ 用 PDF 书签重建多级标题"]
+        R1b["中文分词没生效（IK 没用上）<br/>→ 建索引模板 / 重建索引"]
+        R1c["改写把 userId+时间硬拼进 query<br/>→ 业务上下文下沉到 SQL 检索器"]
+        R1d["RRF 融合重复+乱序<br/>→ 按 chunkId 去重 + 定制 RRF"]
+        R1r["Context Recall 0.09 → 0.73"]
+    end
+
+    subgraph R2["第二轮 · 上下文准确率 0.5 → 0.9999"]
+        R2a["引用补全用 HashMap 去重导致乱序<br/>→ 改 LinkedHashMap（保序）"]
+        R2b["重排后没拦负分<br/>→ 加 minScore=0.6 精筛"]
+        R2r["Context Precision 0.5 → 0.8 → 0.9999"]
+    end
+
+    subgraph R3["第三轮 · 答案质量"]
+        R3a["提示词 4 改<br/>术语统一 / 严禁编造 / 聚焦核心 / 图片幻觉"]
+        R3b["修 Ground Truth（文档升级过时）"]
+        R3c["换模型（忠诚度低）"]
+        R3d["分层拒答（知识库没有的题）"]
+    end
+
+    R1a --> R1b --> R1c --> R1d --> R1r
+    R1r --> R2a --> R2b --> R2r
+    R2r --> R3a
+    R2r --> R3b
+    R2r --> R3c
+    R2r --> R3d
+
+    style R1r fill:#e8f0fe,stroke:#4a6fa5
+    style R2r fill:#e8f0fe,stroke:#4a6fa5
 ```
 
 ### 6.1.1 指标到动作：13 个案例归成 4 类
