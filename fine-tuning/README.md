@@ -14,11 +14,6 @@
 | 04 | `04-部署与评测.md` | vLLM 部署、规则评测、LLM-as-Judge、Rubric、自认知评测实操 |
 | 05 | `05-资源网站与微调指标清单.md` | 常用的资源网站（模型/数据/框架/监控/部署/评测/加速）+ 微调要盯的指标（Loss/Acc/过拟合/业务评测） |
 
-## 来源
-
-云效 Thoughts · 「大模型微调」系列（13 篇）
-👉 `https://thoughts.aliyun.com/workspaces/6963289eb0fc2e001bb052eb/folders/697f37c83fb91800010d8bf2`
-
 ## 与仓库其他内容的关系
 
 | 关系 | 文档 |
