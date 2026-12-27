@@ -1,15 +1,14 @@
 # 11 · AgentScope 官网深挖：2.1 的机制 + 生态栈
 
-> 前面 1~10 篇讲的是 **AgentScope Java 的 1.0 → 2.0**。
-> 这一篇是官网（agentscope.io / docs.agentscope.io / java.agentscope.io）上**对 2.0 再往前一步的东西**：
+> 基于官网（agentscope.io / docs.agentscope.io / java.agentscope.io）整理：
 > **2.1 的四个机制（Durable / Context / Permission / RAG Service）+ 生态栈的全貌**。
-> 不写名词表，写「它怎么运作、有哪些数字、和 2.0 差在哪」。
+> 写「它怎么运作、有哪些数字、和 2.0 差在哪」。
 
 ---
 
 ## 一、先给全貌：AgentScope 是一个栈，不止一个框架
 
-官网把整个项目分成四组，**你 00~10 只覆盖了第一组「框架」**：
+官网把整个项目分成四组：
 
 ```mermaid
 flowchart TB
@@ -21,13 +20,13 @@ flowchart TB
     F --> D
 ```
 
-**这一篇的落点**：框架那一格你写完了；**「智能与进化」那一格（②）是空白**，所以既讲 2.1 的机制（在①里），也把②讲清。
+**这一篇的落点**：既讲 2.1 的机制（在①「框架/运行时」里），也把②「智能与进化」这一组讲清。
 
 ---
 
 ## 二、2.1 相对 2.0 的根本变化：多了一层「Durable」
 
-你 05 篇写 2.0 的骨架是 **HarnessAgent + Workspace + Middleware**。2.1 在它**上面又加了一层**，并且把这层的定位说得很清楚——**「谁在请求结束/进程退出之后继续把任务做完」**。
+2.0 的骨架是 **HarnessAgent + Workspace + Middleware**。2.1 在它**上面又加了一层**，这层的定位说得很清楚——**「谁在请求结束/进程退出之后继续把任务做完」**。
 
 ### 2.1 三层，各回答一个问题
 
@@ -37,7 +36,7 @@ flowchart TB
 | **Harness** | **跨调用**：用 workspace / skills / plans / memory / subagents 把上下文带过去 | `HarnessAgent.builder()`，`RuntimeContext` 传身份 |
 | **Durable** | 请求**结束后**：排队、等人审批、换实例、给客户端一个可控任务 | `session.submit(...)` → 回去一个 `Turn ID` |
 
-> 官方原话判断法：**「问一句——请求结束或进程退出之后，谁把任务做完？」** 答「没人」→ 用 Agent Loop/Harness；答「要有个东西接着做」→ 用 Durable。
+> 判断法：**「问一句——请求结束或进程退出之后，谁把任务做完？」** 答「没人」→ 用 Agent Loop/Harness；答「要有个东西接着做」→ 用 Durable。
 
 ### 2.1 的五个身份：Session / Thread / Turn / Run / Step
 
@@ -51,7 +50,7 @@ flowchart TB
 | **Run** | 一次**实际的 Agent 调用**（别的实例接管后是**新 Run**，但**同一个 Turn**） | `runId`（看这次调用/模型用量） |
 | **Step** | 一个 Run 里的一步（模型请求 / 工具调用 / 结果应用） | `runId + stepId` 定位某次中断 |
 
-**两条最关键的规则（官方原文的意思）**：
+**几条最关键的规则**：
 1. **恢复只保留 Session / Thread / Turn 的身份；换实例会新建 Run、新建 Step，不会新建「用户任务」。**
 2. **查历史/查状态永远不启动 Agent**（查询不产生副作用）。
 3. Thread 隔离≠共享资源隔离：**共享文件、凭据、沙箱要显式配置访问控制**，闭线程也不会串行化共享写。
@@ -75,9 +74,9 @@ flowchart TB
 
 ---
 
-## 三、Harness 的上下文管理（官网比 05 篇细得多）
+## 三、Harness 的上下文管理
 
-你 05 篇讲了 Workspace/Middleware，但**没讲「一次模型请求的输入是怎么拼出来、超了怎么办」**——这是 2.0 里最工程的一块。
+**一次模型请求的输入是怎么拼出来、超了怎么办**——这是 2.0 里最工程的一块。
 
 ### 3.1 一次请求的输入组装顺序（五步）
 
@@ -171,13 +170,13 @@ agentBuilder.contextSource("change-record", request -> Mono.just(List.of(
 - **Todo 状态在对话压缩后仍存活**（因为它是独立状态，不是对话）；
 - `includeRequirements()` / `includeVerificationResults()` **默认都关**；
 - `VerificationService.verify` 记录「一次有界检查」；
-- 官方提醒：**这些状态都不会自动宣告任务完成——判定归应用所有**。
+- 注意：**这些状态都不会自动宣告任务完成——判定归应用所有**。
 
 ---
 
 ## 四、Permission 系统：一份可抄的「决策矩阵」
 
-你 09 篇讲过 Plan Mode（`onActing` 确定性拒绝），但官网的权限系统**是一整个矩阵**。**每个工具调用从上到下走 6 个决策点，第一个决定性的答案生效**：
+官网的权限系统**是一整个矩阵**。**每个工具调用从上到下走 6 个决策点，第一个决定性的答案生效**：
 
 | 决策点 | DEFAULT | ACCEPT_EDITS | EXPLORE | BYPASS | DONT_ASK |
 |---|---|---|---|---|---|
@@ -197,7 +196,7 @@ agentBuilder.contextSource("change-record", request -> Mono.just(List.of(
 
 ## 五、RAG Service：把「上传 + 索引」用一条消息通道解耦
 
-你 07 篇写的是「知识库（应用层 RAG）」；官网把它分**两层**：库模式（`/building-blocks/rag`，原子接口）和服务层（`/deploy/rag`，多租户可分布）。
+官网把 RAG 分**两层**：库模式（`/building-blocks/rag`，原子接口）和服务层（`/deploy/rag`，多租户可分布）。
 
 **核心设计就一句：用消息总线完全解耦「上传」和「索引」。**
 上传是**毫秒级同步**路径，索引是**异步、可重试、可分布**路径——两者只通过总线上的 `index_tasks` 这**一条通道**交互，所以**同一套代码既能单进程跑 Quick Start，又能跨主机横向扩展**。
@@ -237,20 +236,8 @@ agentBuilder.contextSource("change-record", request -> Mono.just(List.of(
 
 ---
 
-## 七、和 00~10 的关系（补在哪）
-
-| 你已有 | 这篇补的 |
-|---|---|
-| 05（Harness 架构） | **Harness 上下文管理**：五步组装、注入位置表、offload/compaction/预算数字、manifest 诊断 |
-| 06（记忆/持久化） | **Durable**：Session/Thread/Turn/Run/Step、Brain-Hands、恢复边界、fork |
-| 07（沙箱/知识库） | **RAG Service**：消息总线解耦、租约/心跳/CAS/sweeper、状态机、句柄一致性 |
-| 09（进阶单项） | **Permission 决策矩阵**（6 决策点 × 5 模式） |
-| 没有 | **SOP**（执行者/校验者分开、handover、拒绝预算）、生态栈（ReMe/OpenJudge/Trinity-RFT） |
-
----
-
-## 八、三句话带走
+## 七、三句话带走
 
 1. **2.1 多了一层 Durable**——「请求结束后谁把任务做完」；五个身份里 **恢复只保留 Turn、换 Run**。
 2. **Harness 的上下文是「组装 + 预算 + 削减」三步**——数字很实（80k 字符 offload、50 条触发压缩、窗口 1/8 输出预留、2% 安全余量、未知窗口 64k fallback）。
-3. **Permission 的 6 决策点矩阵 + RAG Service 的租约状态机**，是官网最不像「概念」的两块——**前者可以直接当设计查表，后者和 know-engine 的补偿任务同源**。
+3. **Permission 的 6 决策点矩阵 + RAG Service 的租约状态机**，可以直接当设计查表用——前者管「一次工具调用怎么判」，后者管「上传到可检索怎么补」。
