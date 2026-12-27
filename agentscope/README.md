@@ -16,7 +16,7 @@
 | 06 | `06-AgentScope2.0-记忆与持久化.md` | 三条正交记忆 · AgentState · 两层长期记忆 · 多租户 · 分布式 |
 | 07 | `07-AgentScope2.0-沙箱与多智能体.md` | Filesystem · Sandbox · 子 Agent 自驱 · 知识库 |
 | 08 | `08-AgentScope1.0-vs-2.0-对照总结.md` | 1.0 → 2.0 对照表 · 迁移要点 · 收口 |
-| 09 | `09-AgentScope2.0-进阶单项.md` | **进阶单挖（源码级确认）**：@ 路径展开 · Inbox/MessageBus · AsyncTool · Plan Mode · Skill Curator · DistributedStore 9 组件 |
+| 09 | `09-AgentScope2.0-进阶单项.md` | **进阶单项**：@ 路径展开 · Inbox/MessageBus · AsyncTool · Plan Mode · Skill Curator · DistributedStore 9 组件 |
 
 ## 一句话记住 ASJ
 
