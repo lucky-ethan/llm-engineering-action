@@ -52,8 +52,9 @@
 | `13-3-RAG评测-badcase与建设清单.md` | **bad case 闭环**：指标本身的坑（answer_relevancy 偏差 / Helpfulness）→ 13 个 bad case（mineru 标题、IK 分词、改写职责、RRF 去重、HashMap 乱序、minScore、提示词、GT、换模型、分层拒答）→ 闭环图 + 可抄清单 |
 | `14-RAG评测怎么做-一页总结.md` | **操作手册**：拿到一个 RAG 系统，评测到底该怎么做——步骤 0~5 + 6 个参数 + 诊断表 + 7 条原则 + 顺序 Checklist |
 | `15-LLM Wiki-知识库范式对比.md` | **另一种知识库范式**：Karpathy 的 LLM Wiki（不向量化、不做检索，LLM 维护 Markdown 知识库）——三层架构（raw/wiki/Schema）· 四个命令（ingest/query/lint/save）· 与 RAG 的「编译 vs 检索」对比 |
+| `16-RAG2.0深度解读-与现状对照.md` | **RAG 2.0 技术地图 + 与现状对照**：六大技术（混合检索/重排/多模态/RL/GNN/Agentic）→ 逐条对 know-engine 现状 → 4 个「已有资源没用上」的交叉点 + 不急着做的依据 |
 
-> 建议阅读顺序：00→05 入门 → 06 看检索链 → 08 看请求视角的建设思路 → 09 看精准召回专题 → 10 看提示词设计 → 11/12 看 MinerU → 13/14 看评测闭环 → 15 看另一种范式（LLM Wiki）→ 07 看 AI 建设思路。
+> 建议阅读顺序：00→05 入门 → 06 看检索链 → 08 看请求视角的建设思路 → 09 看精准召回专题 → 10 看提示词设计 → 11/12 看 MinerU → 13/14 看评测闭环 → 15 看另一种范式（LLM Wiki）→ 16 看 RAG 2.0 前沿对照 → 07 看 AI 建设思路。
 
 ---
 
