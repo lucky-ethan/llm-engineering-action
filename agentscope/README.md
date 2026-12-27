@@ -17,6 +17,7 @@
 | 07 | `07-AgentScope2.0-沙箱与多智能体.md` | Filesystem · Sandbox · 子 Agent 自驱 · 知识库 |
 | 08 | `08-AgentScope1.0-vs-2.0-对照总结.md` | 1.0 → 2.0 对照表 · 迁移要点 · 收口 |
 | 09 | `09-AgentScope2.0-进阶单项.md` | **进阶单项**：@ 路径展开 · Inbox/MessageBus · AsyncTool · Plan Mode · Skill Curator · DistributedStore 9 组件 |
+| 10 | `10-学习与方法论-AI建设思路.md` | **学习方法论 · Agent 建设思路 · 可借鉴的 AI 建设**（收尾） |
 
 ## 一句话记住 ASJ
 
